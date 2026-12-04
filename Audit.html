@@ -6,6 +6,9 @@
 <title>Inventory Audit System</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <style>
 :root{--primary:#2563eb;--primary-dark:#1d4ed8;--secondary:#64748b;--sidebar-bg:#1e293b;--sidebar-text:#f8fafc;--bg:#f1f5f9;--surface:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--danger:#dc2626;--success:#16a34a;--warn:#d97706;--radius:12px;--shadow:0 1px 3px rgba(15,23,42,.08),0 4px 12px rgba(15,23,42,.05);--sidebar-width:250px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -79,6 +82,8 @@ input.invalid{border-color:var(--danger);box-shadow:0 0 0 3px rgba(220,38,38,.12
 .stat-red{border-color:#ef4444}.stat-blue{border-color:#3b82f6}.stat-green{border-color:#22c55e}.stat-purple{border-color:#8b5cf6}
 .filter-area{background:var(--surface);padding:1rem;border-radius:var(--radius);margin-bottom:1rem;display:flex;gap:10px;align-items:center;border:1px solid var(--border)}
 
+.filter-area{flex-wrap:wrap}.filter-area input,.filter-area select{flex:1;min-width:200px}
+.table-container table{min-width:1600px}
 .history-bar{background:var(--surface);padding:1rem;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:1rem;overflow-x:auto;white-space:nowrap;display:flex;gap:10px;align-items:center;border-bottom:4px solid var(--primary)}
 .history-item{display:inline-block;background:#f1f5f9;padding:8px 12px;border-radius:8px;border:1px solid var(--border);font-size:.8rem;min-width:220px;max-width:280px;overflow:hidden;text-overflow:ellipsis}
 .history-item:first-child{border-color:var(--primary);background:#eff6ff}
@@ -110,6 +115,22 @@ tr.flash{animation:flash 1.4s ease}
 .chip button{border:none;background:rgba(30,64,175,.15);color:#1e40af;border-radius:50%;width:18px;height:18px;line-height:16px;cursor:pointer;padding:0;font-size:.85rem}
 .chip button:hover{background:#1e40af;color:#fff}
 .combo-empty{padding:12px;color:var(--muted);font-size:.85rem}
+
+/* Summary / Report views */
+.view-bar{display:flex;gap:10px;margin-bottom:1rem;flex-wrap:wrap}
+.btn-xls{background:#16a34a}.btn-pdf{background:#dc2626}
+.viewinfo{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;padding:1rem 1.25rem;border-radius:var(--radius);margin-bottom:1rem;box-shadow:var(--shadow)}
+.viewinfo h2{margin:0 0 4px}.viewinfo small{opacity:.92;display:block;line-height:1.6}
+.toolbar2{background:var(--surface);padding:1rem;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:1rem;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar2 input[type=text],.toolbar2 select{flex:1;min-width:170px}
+.toolbar2 label{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.toolbar2 label input{width:auto}
+.spacer{flex:1}
+.table-container.sm table{min-width:720px}
+td.n,th.n{text-align:right}
+tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
+.stat-orange{border-color:#f59e0b}
+.note{color:var(--muted);font-size:.8rem;margin:8px 2px}
 
 /* Toasts */
 #toastRoot{position:fixed;top:16px;right:16px;z-index:3000;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 32px));pointer-events:none}
@@ -248,20 +269,73 @@ tr.flash{animation:flash 1.4s ease}
             </div>
 
             <div class="filter-area" id="filterArea" style="display:none;">
-                <span style="font-weight:600;color:var(--secondary);white-space:nowrap;">Filter by product:</span>
-                <select id="productFilter" onchange="renderTable()" style="flex:1;">
-                    <option value="all">All Scanned Products</option>
+                <input type="text" id="tableSearch" placeholder="Search barcode, style code, color, size…" oninput="renderTable()" autocomplete="off">
+                <select id="productFilter" onchange="renderTable()">
+                    <option value="all">All categories</option>
                 </select>
             </div>
 
             <div id="tableSection" style="display:none;">
                 <div class="table-container">
                     <table>
-                        <thead><tr><th>Barcode</th><th>Name</th><th>Color/Size</th><th>Balance</th><th>Scanned</th><th>Missing</th><th>Extra</th><th>Status</th><th>Action</th></tr></thead>
+                        <thead><tr><th>Barcode</th><th>Style Code</th><th>Category</th><th>Color</th><th>Size</th><th>Rcv Qty</th><th>Trans Qty</th><th>Sale Qty</th><th>Conv In</th><th>Conv Out</th><th>Adj Qty</th><th>Balance</th><th>Scanned</th><th>Missing</th><th>Extra</th><th>Status</th><th>Action</th></tr></thead>
                         <tbody id="tableBody"></tbody>
                     </table>
                 </div>
             </div>
+        </div>
+
+        <!-- 3. SUMMARY VIEW -->
+        <div id="summaryPanel" style="display:none;">
+            <div class="view-bar">
+                <button class="btn btn-ghost" onclick="viewBack()">← Back</button>
+                <button class="btn btn-new" onclick="openReport(viewAuditId)">📄 Full Report</button>
+            </div>
+            <div class="viewinfo" id="smInfo"></div>
+            <div class="stats-bar" id="smStats"></div>
+            <div class="toolbar2">
+                <strong>Category-wise summary</strong><span class="spacer"></span>
+                <button class="btn btn-xls" id="smXls" disabled>⬇ Excel</button>
+                <button class="btn btn-pdf" id="smPdf" disabled>⬇ PDF</button>
+            </div>
+            <div class="table-container sm">
+                <table>
+                    <thead><tr><th>Category</th><th class="n">Items</th><th class="n">Sys Stock</th><th class="n">Scanned</th><th class="n">Missing</th><th class="n">Extra</th><th class="n">Items OK</th><th class="n">Coverage %</th></tr></thead>
+                    <tbody id="smBody"></tbody>
+                    <tfoot id="smFoot"></tfoot>
+                </table>
+            </div>
+            <div class="note">Items = products in the audit. Coverage % = (Sys Stock − Missing) ÷ Sys Stock. Items OK counts products whose scanned quantity equals stock.</div>
+        </div>
+
+        <!-- 4. REPORT VIEW -->
+        <div id="reportPanel" style="display:none;">
+            <div class="view-bar">
+                <button class="btn btn-ghost" onclick="viewBack()">← Back</button>
+                <button class="btn btn-new" onclick="openSummary(viewAuditId)">📊 Summary</button>
+            </div>
+            <div class="viewinfo" id="rpInfo"></div>
+            <div class="stats-bar" id="rpStats"></div>
+            <div class="toolbar2">
+                <input type="text" id="rpSearch" placeholder="Search barcode, style code, category, color, size…" autocomplete="off">
+                <select id="rpCat"><option value="all">All categories</option></select>
+                <select id="rpStatus">
+                    <option value="all">All status</option><option value="Missing">Missing</option>
+                    <option value="Extra">Extra</option><option value="OK">OK</option>
+                </select>
+                <label><input type="checkbox" id="rpScanned"> Scanned items only</label>
+                <span class="spacer"></span>
+                <button class="btn btn-xls" id="rpXls" disabled>⬇ Excel</button>
+                <button class="btn btn-pdf" id="rpPdf" disabled>⬇ PDF</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead><tr id="rpHead"></tr></thead>
+                    <tbody id="rpBody"></tbody>
+                    <tfoot id="rpFoot"></tfoot>
+                </table>
+            </div>
+            <div class="note" id="rpNote"></div>
         </div>
     </main>
 </div>
@@ -409,6 +483,8 @@ async function loadDashboard() {
     if (isCameraOn) await toggleCamera();
     document.getElementById('dashboardPanel').style.display = 'block';
     document.getElementById('activeAuditPanel').style.display = 'none';
+    document.getElementById('summaryPanel').style.display = 'none';
+    document.getElementById('reportPanel').style.display = 'none';
     document.getElementById('backToDashBtn').style.display = 'none';
     document.getElementById('pageTitle').innerText = "Audit Dashboard";
     localStorage.removeItem('currentAuditId');
@@ -434,6 +510,8 @@ function loadAudit(session) {
     currentAuditId = session.id;
     document.getElementById('dashboardPanel').style.display = 'none';
     document.getElementById('activeAuditPanel').style.display = 'block';
+    document.getElementById('summaryPanel').style.display = 'none';
+    document.getElementById('reportPanel').style.display = 'none';
     document.getElementById('backToDashBtn').style.display = 'inline-flex';
     document.getElementById('pageTitle').innerText = session.audit_name;
 
@@ -456,6 +534,7 @@ function loadAudit(session) {
     document.getElementById('scanSection').classList.remove('locked');
     document.getElementById('scanInput').focus();
 
+    categoryInvPromise = loadCategoryInventory();
     fetchAuditData();
 }
 
@@ -482,7 +561,8 @@ async function fetchPreviousAudits() {
                 <td>${fmtDate(audit.audit_date)}</td>
                 <td><span class="badge ${audit.status === 'Closed' ? 'badge-ok' : 'badge-extra'}">${esc(audit.status)}</span></td>
                 <td>
-                    <a class="action-link" href="report.html?id=${encodeURIComponent(audit.id)}">Report</a>
+                    <a class="action-link" onclick="openSummary('${esc(audit.id)}', 'list')">Summary</a>
+                    <a class="action-link" onclick="openReport('${esc(audit.id)}', 'list')">Report</a>
                     <a class="action-link" onclick="confirmEditAudit('${esc(audit.id)}')">${audit.status === 'Closed' ? 'Edit' : 'View'}</a>
                     ${audit.status === 'Closed' ? `<a class="action-link delete" onclick="deleteAudit('${esc(audit.id)}')">Delete</a>` : ''}
                 </td>`;
@@ -515,7 +595,7 @@ async function fetchMergedAudits() {
                 <td>${esc(audit.created_by || '-')}</td>
                 <td><span class="badge badge-merged">${esc(audit.status)}</span></td>
                 <td>
-                    <a class="action-link" href="report.html?id=${encodeURIComponent(audit.id)}">Report</a>
+                    <a class="action-link" onclick="openReport('${esc(audit.id)}', 'list')">Report</a>
                     ${audit.status === 'In Progress' ? `<a class="action-link delete" onclick="deleteMergedAudit('${esc(audit.id)}')">Delete</a>` : ''}
                 </td>`;
             tbody.appendChild(tr);
@@ -528,9 +608,34 @@ async function fetchMergedAudits() {
 
 /* ---------- Category combobox (multi-select) ---------- */
 const INV_CATEGORY_COL = 'name'; // column in "inventory" table used as category
+const INV_COLS = 'barcode,name,style_code,color,size,rcv_qty,trans_qty,sale_qty,conv_in,conv_out,adj_qty,balance';
+const invMap = new Map(); // barcode -> inventory row (live color/size/qty columns)
+const pick = (a, b) => (a !== null && a !== undefined && String(a).trim() !== '') ? a : b;
 let allCategories = [];
 let selectedCategories = [];
 let currentCategories = [];
+let categoryInventory = null;   // all inventory rows of the selected categories (for stats)
+let categoryInvPromise = null;
+
+async function loadCategoryInventory() {
+    categoryInventory = null;
+    if (!currentCategories.length) return;
+    try {
+        const rows = [], size = 1000;
+        for (let from = 0; from < 200000; from += size) {
+            const { data, error } = await sb.from('inventory').select(INV_COLS)
+                .in(INV_CATEGORY_COL, currentCategories).order('id').range(from, from + size - 1);
+            if (error) throw error;
+            rows.push(...data);
+            if (data.length < size) break;
+        }
+        rows.forEach(r => invMap.set(r.barcode, r));
+        categoryInventory = rows;
+    } catch (err) {
+        categoryInventory = null;
+        handleError('Could not load category stock (showing scanned items only)', err);
+    }
+}
 
 function sessionCategories(session) {
     if (Array.isArray(session.categories) && session.categories.length) return session.categories.map(c => String(c).trim());
@@ -844,13 +949,31 @@ async function doScan(barcode) {
     }
 }
 
+async function enrichInventory(barcodes) {
+    const need = [...new Set(barcodes)].filter(b => !invMap.has(b));
+    for (let i = 0; i < need.length; i += 80) {
+        const { data, error } = await sb.from('inventory').select(INV_COLS).in('barcode', need.slice(i, i + 80));
+        if (error) throw error;
+        data.forEach(r => invMap.set(r.barcode, r));
+    }
+}
+
 async function fetchAuditData() {
     try {
-        const { data, error } = await sb.from('audit_inventory')
-            .select('*').eq('audit_id', currentAuditId).order('last_scanned_at', { ascending: false });
-        if (error) throw error;
+        const rows = [], size = 1000;
+        for (let from = 0; from < 300000; from += size) {
+            const { data, error } = await sb.from('audit_inventory').select('*').eq('audit_id', currentAuditId)
+                .order('last_scanned_at', { ascending: false }).order('id').range(from, from + size - 1);
+            if (error) throw error;
+            rows.push(...data);
+            if (data.length < size) break;
+        }
 
-        auditData = data.map(item => {
+        try { await enrichInventory(rows.map(r => r.barcode)); }
+        catch (e) { handleError('Could not load extra product details', e); }
+
+        auditData = rows.map(item => {
+            const inv = invMap.get(item.barcode) || {};
             const bal = item.balance || 0;
             const sc = item.scanned_qty || 0;
             let mis = bal - sc;
@@ -860,9 +983,18 @@ async function fetchAuditData() {
             let st = 'OK';
             if (mis > 0) st = 'Missing';
             if (ext > 0) st = 'Extra';
-            return { ...item, missing_qty: mis, extra_qty: ext, status: st };
+            return {
+                ...item,
+                style_code: pick(inv.style_code, item.style_code) || '',
+                color: pick(inv.color, item.color) || '',
+                size: pick(inv.size, item.size) || '',
+                rcv_qty: inv.rcv_qty ?? 0, trans_qty: inv.trans_qty ?? 0, sale_qty: inv.sale_qty ?? 0,
+                conv_in: inv.conv_in ?? 0, conv_out: inv.conv_out ?? 0, adj_qty: inv.adj_qty ?? 0,
+                missing_qty: mis, extra_qty: ext, status: st
+            };
         });
 
+        if (categoryInvPromise) await categoryInvPromise;
         updateStats();
         updateHistory();
         updateFilterDropdown();
@@ -873,11 +1005,32 @@ async function fetchAuditData() {
 }
 
 function updateStats() {
-    document.getElementById('statTotal').textContent = auditData.reduce((a, i) => a + i.scanned_qty, 0);
-    document.getElementById('statMissing').textContent = auditData.reduce((a, i) => a + i.missing_qty, 0);
-    document.getElementById('statExtra').textContent = auditData.reduce((a, i) => a + i.extra_qty, 0);
-    document.getElementById('statOk').textContent = auditData.filter(i => i.status === 'OK').length;
-    document.getElementById('statSysTotal').textContent = auditData.reduce((a, i) => a + (i.balance || 0), 0);
+    const set = (id, v) => document.getElementById(id).textContent = v;
+    const totalScans = auditData.reduce((a, i) => a + (i.scanned_qty || 0), 0);
+    let mis = 0, ext = 0, ok = 0, sys = 0;
+
+    const tally = (bal, sc) => {
+        sys += bal;
+        if (bal > sc) mis += bal - sc;
+        else if (sc > bal) ext += sc - bal;
+        else if (bal > 0) ok++;
+    };
+
+    if (categoryInventory) {
+        // Whole selected categories: every product counts, scanned or not
+        const scanned = new Map(auditData.map(i => [i.barcode, i.scanned_qty || 0]));
+        const seen = new Set();
+        categoryInventory.forEach(r => { seen.add(r.barcode); tally(r.balance || 0, scanned.get(r.barcode) || 0); });
+        auditData.forEach(i => { if (!seen.has(i.barcode)) tally(i.balance || 0, i.scanned_qty || 0); });
+    } else {
+        auditData.forEach(i => tally(i.balance || 0, i.scanned_qty || 0));
+    }
+
+    set('statTotal', totalScans);
+    set('statMissing', mis);
+    set('statExtra', ext);
+    set('statOk', ok);
+    set('statSysTotal', sys);
 }
 
 function updateHistory() {
@@ -898,20 +1051,25 @@ function updateHistory() {
 function updateFilterDropdown() {
     const sel = document.getElementById('productFilter');
     const currentVal = sel.value;
-    const uniqueNames = [...new Set(auditData.map(i => i.name))].sort();
-    sel.innerHTML = '<option value="all">All Scanned Products</option>';
-    uniqueNames.forEach(n => sel.innerHTML += `<option value="${esc(n)}">${esc(n)}</option>`);
-    sel.value = uniqueNames.includes(currentVal) ? currentVal : 'all';
+    const names = currentCategories.length ? [...currentCategories] : [...new Set(auditData.map(i => i.name))];
+    names.sort((a, b) => String(a).localeCompare(String(b)));
+    sel.innerHTML = `<option value="all">${currentCategories.length ? 'All selected categories' : 'All categories'}</option>`;
+    names.forEach(n => sel.innerHTML += `<option value="${esc(n)}">${esc(n)}</option>`);
+    sel.value = names.includes(currentVal) ? currentVal : 'all';
 }
 
 function renderTable() {
     const tbody = document.getElementById('tableBody');
     tbody.innerHTML = '';
-    const filterName = document.getElementById('productFilter').value;
-    const filtered = auditData.filter(i => filterName === 'all' || i.name === filterName);
+    const cat = document.getElementById('productFilter').value;
+    const q = document.getElementById('tableSearch').value.trim().toLowerCase();
+
+    const filtered = auditData.filter(i =>
+        (cat === 'all' || String(i.name ?? '').trim() === cat) &&
+        (!q || [i.barcode, i.style_code, i.name, i.color, i.size].some(v => String(v ?? '').toLowerCase().includes(q))));
 
     if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="empty-row">No items scanned yet. Scan a barcode to begin.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="17" class="empty-row">${auditData.length ? 'No items match your search.' : 'No items scanned yet. Scan a barcode to begin.'}</td></tr>`;
         return;
     }
 
@@ -921,8 +1079,12 @@ function renderTable() {
         if (i.barcode === lastScannedBarcode) tr.className = 'flash';
         tr.innerHTML = `
             <td>${esc(i.barcode)}</td>
+            <td>${esc(i.style_code || '-')}</td>
             <td>${esc(i.name)}</td>
-            <td>${esc(i.color || '-')} / ${esc(i.size || '-')}</td>
+            <td>${esc(i.color || '-')}</td>
+            <td>${esc(i.size || '-')}</td>
+            <td>${i.rcv_qty}</td><td>${i.trans_qty}</td><td>${i.sale_qty}</td>
+            <td>${i.conv_in}</td><td>${i.conv_out}</td><td>${i.adj_qty}</td>
             <td>${i.balance}</td>
             <td><strong>${i.scanned_qty}</strong></td>
             <td style="color:#dc2626">${i.missing_qty}</td>
@@ -1002,8 +1164,8 @@ async function deleteMergedAudit(id) {
     await fetchMergedAudits();
 }
 
-function goToSummary() { window.location.href = `summ.html?id=${currentAuditId}`; }
-function goToReport() { window.location.href = `report.html?id=${currentAuditId}`; }
+function goToSummary() { openSummary(currentAuditId, 'audit'); }
+function goToReport() { openReport(currentAuditId, 'audit'); }
 
 async function toggleCamera() {
     const wrapper = document.getElementById('reader-wrapper');
@@ -1033,6 +1195,274 @@ async function toggleCamera() {
         }
     }
 }
+
+/* ======================================================================
+   Summary / Report views (in-page, no extra files)
+   ====================================================================== */
+const safeName = s => String(s || 'audit').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80);
+
+async function fetchAll(build) {
+    const rows = [], size = 1000;
+    for (let from = 0; from < 300000; from += size) {
+        const { data, error } = await build().range(from, from + size - 1);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < size) break;
+    }
+    return rows;
+}
+
+function buildRow(invRow, item) {
+    const i = invRow || {}, a = item || {};
+    const bal = item ? (a.balance ?? 0) : (i.balance ?? 0);
+    const sc = item ? (a.scanned_qty || 0) : 0;
+    const mis = Math.max(bal - sc, 0), ext = Math.max(sc - bal, 0);
+    return {
+        barcode: a.barcode || i.barcode, style_code: pick(i.style_code, a.style_code) || '', name: pick(i.name, a.name) || '',
+        color: pick(i.color, a.color) || '', size: pick(i.size, a.size) || '',
+        rcv_qty: i.rcv_qty ?? 0, trans_qty: i.trans_qty ?? 0, sale_qty: i.sale_qty ?? 0,
+        conv_in: i.conv_in ?? 0, conv_out: i.conv_out ?? 0, adj_qty: i.adj_qty ?? 0,
+        balance: bal, scanned_qty: sc, missing_qty: mis, extra_qty: ext,
+        status: mis > 0 ? 'Missing' : (ext > 0 ? 'Extra' : 'OK'), scanned: !!item
+    };
+}
+
+async function loadAuditFull(id) {
+    if (!sb) throw new Error('Database library failed to load. Check your connection.');
+    const { data: session, error: se } = await sb.from('audit_sessions').select('*').eq('id', id).single();
+    if (se) throw se;
+    const items = await fetchAll(() => sb.from('audit_inventory').select('*').eq('audit_id', id).order('id'));
+    const cats = sessionCategories(session);
+    const inv = new Map();
+    if (cats.length) {
+        const rows = await fetchAll(() => sb.from('inventory').select(INV_COLS).in(INV_CATEGORY_COL, cats).order('id'));
+        rows.forEach(r => inv.set(r.barcode, r));
+    }
+    const need = [...new Set(items.map(i => i.barcode))].filter(b => !inv.has(b));
+    for (let k = 0; k < need.length; k += 80) {
+        const { data, error } = await sb.from('inventory').select(INV_COLS).in('barcode', need.slice(k, k + 80));
+        if (error) throw error;
+        data.forEach(r => inv.set(r.barcode, r));
+    }
+    const byBarcode = new Map(items.map(i => [i.barcode, i]));
+    const rows = [];
+    if (cats.length) {
+        const seen = new Set();
+        inv.forEach((r, bc) => { if (cats.includes(String(r[INV_CATEGORY_COL] ?? '').trim())) { seen.add(bc); rows.push(buildRow(r, byBarcode.get(bc))); } });
+        items.forEach(it => { if (!seen.has(it.barcode)) rows.push(buildRow(inv.get(it.barcode), it)); });
+    } else {
+        items.forEach(it => rows.push(buildRow(inv.get(it.barcode), it)));
+    }
+    rows.sort((a, b) => (a.name || '').localeCompare(b.name || '') || (a.style_code || '').localeCompare(b.style_code || '') || String(a.barcode).localeCompare(String(b.barcode)));
+    return { session, cats, rows };
+}
+
+function summarize(rows) {
+    const s = { items: rows.length, sys: 0, scans: 0, mis: 0, ext: 0, ok: 0 };
+    rows.forEach(r => { s.sys += r.balance; s.scans += r.scanned_qty; s.mis += r.missing_qty; s.ext += r.extra_qty; if (r.status === 'OK' && r.balance > 0) s.ok++; });
+    s.coverage = s.sys > 0 ? Math.round(((s.sys - s.mis) / s.sys) * 1000) / 10 : 0;
+    return s;
+}
+function groupByCategory(rows) {
+    const m = new Map();
+    rows.forEach(r => { const k = r.name || '(No category)'; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, rs]) => ({ name, ...summarize(rs) }));
+}
+
+/* ---------- Export ---------- */
+function exportXLSX(filename, sheets) {
+    if (!window.XLSX) return showToast('Excel library failed to load. Check your connection.', 'error');
+    try {
+        const wb = XLSX.utils.book_new();
+        sheets.forEach(sh => {
+            const ws = XLSX.utils.aoa_to_sheet(sh.aoa);
+            const cols = Math.max(...sh.aoa.map(r => r.length));
+            ws['!cols'] = Array.from({ length: cols }, (_, c) => ({ wch: Math.min(40, Math.max(8, ...sh.aoa.map(r => String(r[c] ?? '').length)) + 2) }));
+            XLSX.utils.book_append_sheet(wb, ws, sh.name.slice(0, 31));
+        });
+        XLSX.writeFile(wb, filename);
+        showToast('Excel downloaded', 'success');
+    } catch (e) { handleError('Excel export failed', e); }
+}
+
+function exportPDF({ title, meta = [], head, body, foot, landscape = true, fontSize = 7, filename }) {
+    if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF library failed to load. Check your connection.', 'error');
+    try {
+        const doc = new window.jspdf.jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
+        doc.setFontSize(14); doc.text(title, 40, 40);
+        doc.setFontSize(9); meta.forEach((m, i) => doc.text(String(m), 40, 58 + i * 12));
+        doc.autoTable({
+            startY: 58 + meta.length * 12 + 6, head: [head], body, foot: foot ? [foot] : undefined,
+            styles: { fontSize, cellPadding: 3 }, headStyles: { fillColor: [37, 99, 235] }, footStyles: { fillColor: [241, 245, 249], textColor: 20 },
+            margin: { left: 30, right: 30 },
+            didDrawPage: d => { doc.setFontSize(8); doc.text('Page ' + d.pageNumber, doc.internal.pageSize.getWidth() - 70, doc.internal.pageSize.getHeight() - 14); }
+        });
+        doc.save(filename);
+        showToast('PDF downloaded', 'success');
+    } catch (e) { handleError('PDF export failed', e); }
+}
+
+
+let viewAuditId = null, viewFrom = 'list';
+
+async function showViewPanel(id, title) {
+    if (isCameraOn) await toggleCamera();
+    ['dashboardPanel', 'activeAuditPanel', 'summaryPanel', 'reportPanel'].forEach(p => document.getElementById(p).style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    document.getElementById('backToDashBtn').style.display = 'none';
+    document.getElementById('pageTitle').innerText = title;
+    window.scrollTo(0, 0);
+}
+function viewBack() { if (viewFrom === 'audit' && viewAuditId) loadAuditById(viewAuditId); else loadDashboard(); }
+function openSummary(id, from) { if (!id) return showToast('No audit selected.', 'warning'); viewAuditId = id; if (from) viewFrom = from; SummaryView.open(id); }
+function openReport(id, from) { if (!id) return showToast('No audit selected.', 'warning'); viewAuditId = id; if (from) viewFrom = from; ReportView.open(id); }
+
+const SummaryView = (() => {
+    const $ = id => document.getElementById(id);
+    let S = null, CATS = [], GROUPS = [], TOTAL = null, bound = false;
+    const HEAD = ['Category', 'Items', 'Sys Stock', 'Scanned', 'Missing', 'Extra', 'Items OK', 'Coverage %'];
+
+    function metaLines() {
+        return [`Audit: ${S.audit_name}`, CATS.length ? `Categories: ${CATS.join(', ')}` : '',
+            `Date: ${fmtDate(S.audit_date)}   Created by: ${S.created_by || '-'}   Status: ${S.status}`,
+            `Generated: ${new Date().toLocaleString()}`].filter(Boolean);
+    }
+    function downloadExcel() {
+        const aoa = [...metaLines().map(m => [m]), [], HEAD,
+            ...GROUPS.map(g => [g.name, g.items, g.sys, g.scans, g.mis, g.ext, g.ok, g.coverage]),
+            ['TOTAL', TOTAL.items, TOTAL.sys, TOTAL.scans, TOTAL.mis, TOTAL.ext, TOTAL.ok, TOTAL.coverage]];
+        exportXLSX(`${safeName(S.audit_name)}_summary.xlsx`, [{ name: 'Summary', aoa }]);
+    }
+    function downloadPDF() {
+        exportPDF({
+            title: 'Inventory Audit Summary', meta: metaLines(), head: HEAD,
+            body: GROUPS.map(g => [g.name, g.items, g.sys, g.scans, g.mis, g.ext, g.ok, g.coverage + '%']),
+            foot: ['TOTAL', TOTAL.items, TOTAL.sys, TOTAL.scans, TOTAL.mis, TOTAL.ext, TOTAL.ok, TOTAL.coverage + '%'],
+            landscape: false, fontSize: 9, filename: `${safeName(S.audit_name)}_summary.pdf`
+        });
+    }
+
+    async function open(id) {
+        if (!bound) { bound = true; $('smXls').onclick = downloadExcel; $('smPdf').onclick = downloadPDF; }
+        await showViewPanel('summaryPanel', 'Audit Summary');
+        $('smInfo').innerHTML = '<h2>Loading…</h2>';
+        $('smStats').innerHTML = ''; $('smFoot').innerHTML = '';
+        $('smBody').innerHTML = '<tr><td colspan="8" class="empty-row">Loading summary…</td></tr>';
+        $('smXls').disabled = $('smPdf').disabled = true;
+        try {
+            const r = await loadAuditFull(id);
+            S = r.session; CATS = r.cats;
+            GROUPS = groupByCategory(r.rows); TOTAL = summarize(r.rows);
+            $('smInfo').innerHTML = `<h2>${esc(S.audit_name)}</h2><small>${CATS.length ? 'Categories: ' + esc(CATS.join(', ')) + '<br>' : ''}Date: ${fmtDate(S.audit_date)} &nbsp;|&nbsp; Created by: ${esc(S.created_by || '-')} &nbsp;|&nbsp; Status: ${esc(S.status)}</small>`;
+            $('smStats').innerHTML = [
+                ['Total Sys Stock', TOTAL.sys, 'stat-purple'], ['Total Scans', TOTAL.scans, ''], ['Missing Qty', TOTAL.mis, 'stat-red'],
+                ['Extra Qty', TOTAL.ext, 'stat-blue'], ['Items OK', TOTAL.ok, 'stat-green'], ['Coverage', TOTAL.coverage + '%', 'stat-orange']
+            ].map(([l, v, c]) => `<div class="stat-card ${c}"><div class="stat-val">${v}</div><div class="stat-label">${l}</div></div>`).join('');
+            if (!GROUPS.length) { $('smBody').innerHTML = '<tr><td colspan="8" class="empty-row">No data in this audit yet.</td></tr>'; return; }
+            $('smBody').innerHTML = GROUPS.map(g => `<tr><td><strong>${esc(g.name)}</strong></td><td class="n">${g.items}</td><td class="n">${g.sys}</td><td class="n">${g.scans}</td>
+                <td class="n" style="color:#dc2626">${g.mis}</td><td class="n" style="color:#2563eb">${g.ext}</td><td class="n">${g.ok}</td><td class="n">${g.coverage}%</td></tr>`).join('');
+            $('smFoot').innerHTML = `<tr><td>TOTAL</td><td class="n">${TOTAL.items}</td><td class="n">${TOTAL.sys}</td><td class="n">${TOTAL.scans}</td><td class="n">${TOTAL.mis}</td><td class="n">${TOTAL.ext}</td><td class="n">${TOTAL.ok}</td><td class="n">${TOTAL.coverage}%</td></tr>`;
+            $('smXls').disabled = $('smPdf').disabled = false;
+        } catch (err) {
+            $('smInfo').innerHTML = '<h2>Could not load summary</h2><small>' + esc(errMsg(err)) + '</small>';
+            $('smBody').innerHTML = '<tr><td colspan="8" class="empty-row" style="color:var(--danger)">Failed to load data.</td></tr>';
+            handleError('Could not load summary', err);
+        }
+    }
+    return { open };
+})();
+
+const ReportView = (() => {
+    const $ = id => document.getElementById(id);
+    const COLS = [['barcode','Barcode'],['style_code','Style Code'],['name','Category'],['color','Color'],['size','Size'],
+        ['rcv_qty','Rcv Qty'],['trans_qty','Trans Qty'],['sale_qty','Sale Qty'],['conv_in','Conv In'],['conv_out','Conv Out'],['adj_qty','Adj Qty'],
+        ['balance','Balance'],['scanned_qty','Scanned'],['missing_qty','Missing'],['extra_qty','Extra'],['status','Status']];
+    const NUM = ['rcv_qty','trans_qty','sale_qty','conv_in','conv_out','adj_qty','balance','scanned_qty','missing_qty','extra_qty'];
+    const LIMIT = 1000;
+    let S = null, CATS = [], ALL = [], VIEW = [], bound = false;
+
+    function bind() {
+        if (bound) return; bound = true;
+        $('rpHead').innerHTML = '<th class="n">#</th>' + COLS.map(([k, l]) => `<th class="${NUM.includes(k) ? 'n' : ''}">${l}</th>`).join('');
+        ['rpSearch', 'rpCat', 'rpStatus', 'rpScanned'].forEach(id => $(id).addEventListener(id === 'rpSearch' ? 'input' : 'change', render));
+        $('rpXls').onclick = downloadExcel; $('rpPdf').onclick = downloadPDF;
+    }
+    function getFiltered() {
+        const q = $('rpSearch').value.trim().toLowerCase(), cat = $('rpCat').value, st = $('rpStatus').value, only = $('rpScanned').checked;
+        return ALL.filter(r => (cat === 'all' || r.name === cat) && (st === 'all' || r.status === st) && (!only || r.scanned) &&
+            (!q || [r.barcode, r.style_code, r.name, r.color, r.size].some(v => String(v ?? '').toLowerCase().includes(q))));
+    }
+    const totals = rows => { const t = {}; NUM.forEach(k => t[k] = rows.reduce((a, r) => a + (Number(r[k]) || 0), 0)); return t; };
+
+    function render() {
+        VIEW = getFiltered();
+        if (!VIEW.length) { $('rpBody').innerHTML = '<tr><td colspan="18" class="empty-row">No items match your filters.</td></tr>'; $('rpFoot').innerHTML = ''; $('rpNote').textContent = ''; return; }
+        $('rpBody').innerHTML = VIEW.slice(0, LIMIT).map((r, i) => {
+            const b = r.status === 'Missing' ? 'badge-missing' : (r.status === 'Extra' ? 'badge-extra' : 'badge-ok');
+            return `<tr><td class="n">${i + 1}</td>` + COLS.map(([k]) => {
+                if (k === 'status') return `<td><span class="badge ${b}">${r.status}</span></td>`;
+                if (k === 'missing_qty') return `<td class="n" style="color:#dc2626">${r[k]}</td>`;
+                if (k === 'extra_qty') return `<td class="n" style="color:#2563eb">${r[k]}</td>`;
+                return `<td class="${NUM.includes(k) ? 'n' : ''}">${esc(r[k] === '' ? '-' : r[k])}</td>`;
+            }).join('') + '</tr>';
+        }).join('');
+        const t = totals(VIEW);
+        $('rpFoot').innerHTML = '<tr><td></td>' + COLS.map(([k], i) => i === 0 ? `<td>TOTAL (${VIEW.length})</td>` : (NUM.includes(k) ? `<td class="n">${t[k]}</td>` : '<td></td>')).join('') + '</tr>';
+        $('rpNote').textContent = VIEW.length > LIMIT ? `Showing first ${LIMIT} of ${VIEW.length} rows. Excel and PDF contain all ${VIEW.length} rows.` : '';
+    }
+
+    function metaLines() {
+        return [`Audit: ${S.audit_name}`, CATS.length ? `Categories: ${CATS.join(', ')}` : '',
+            `Date: ${fmtDate(S.audit_date)}   Created by: ${S.created_by || '-'}   Status: ${S.status}`,
+            `Rows: ${VIEW.length}   Generated: ${new Date().toLocaleString()}`].filter(Boolean);
+    }
+    function downloadExcel() {
+        if (!VIEW.length) return showToast('Nothing to export for the current filter.', 'warning');
+        const t = totals(VIEW);
+        const aoa = [...metaLines().map(m => [m]), [], ['#', ...COLS.map(c => c[1])],
+            ...VIEW.map((r, i) => [i + 1, ...COLS.map(([k]) => NUM.includes(k) ? Number(r[k]) || 0 : r[k])]),
+            ['', `TOTAL (${VIEW.length})`, ...COLS.slice(1).map(([k]) => NUM.includes(k) ? t[k] : '')]];
+        exportXLSX(`${safeName(S.audit_name)}_report.xlsx`, [{ name: 'Report', aoa }]);
+    }
+    function downloadPDF() {
+        if (!VIEW.length) return showToast('Nothing to export for the current filter.', 'warning');
+        const t = totals(VIEW);
+        exportPDF({
+            title: 'Inventory Audit Report', meta: metaLines(), head: ['#', ...COLS.map(c => c[1])],
+            body: VIEW.map((r, i) => [i + 1, ...COLS.map(([k]) => r[k] === '' ? '-' : r[k])]),
+            foot: ['', `TOTAL (${VIEW.length})`, ...COLS.slice(1).map(([k]) => NUM.includes(k) ? t[k] : '')],
+            landscape: true, fontSize: 6.5, filename: `${safeName(S.audit_name)}_report.pdf`
+        });
+    }
+
+    async function open(id) {
+        bind();
+        await showViewPanel('reportPanel', 'Audit Report');
+        $('rpInfo').innerHTML = '<h2>Loading…</h2>'; $('rpStats').innerHTML = ''; $('rpFoot').innerHTML = ''; $('rpNote').textContent = '';
+        $('rpBody').innerHTML = '<tr><td colspan="18" class="empty-row">Loading report…</td></tr>';
+        $('rpSearch').value = ''; $('rpStatus').value = 'all'; $('rpScanned').checked = false;
+        $('rpXls').disabled = $('rpPdf').disabled = true;
+        try {
+            const r = await loadAuditFull(id);
+            S = r.session; CATS = r.cats; ALL = r.rows;
+            $('rpInfo').innerHTML = `<h2>${esc(S.audit_name)}</h2><small>${CATS.length ? 'Categories: ' + esc(CATS.join(', ')) + '<br>' : ''}Date: ${fmtDate(S.audit_date)} &nbsp;|&nbsp; Created by: ${esc(S.created_by || '-')} &nbsp;|&nbsp; Status: ${esc(S.status)}</small>`;
+            const cats = [...new Set(ALL.map(x => x.name))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+            $('rpCat').innerHTML = '<option value="all">All categories</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+            const s = summarize(ALL);
+            $('rpStats').innerHTML = [
+                ['Total Sys Stock', s.sys, 'stat-purple'], ['Total Scans', s.scans, ''], ['Missing Qty', s.mis, 'stat-red'],
+                ['Extra Qty', s.ext, 'stat-blue'], ['Items OK', s.ok, 'stat-green']
+            ].map(([l, v, c]) => `<div class="stat-card ${c}"><div class="stat-val">${v}</div><div class="stat-label">${l}</div></div>`).join('');
+            $('rpXls').disabled = $('rpPdf').disabled = false;
+            render();
+        } catch (err) {
+            $('rpInfo').innerHTML = '<h2>Could not load report</h2><small>' + esc(errMsg(err)) + '</small>';
+            $('rpBody').innerHTML = '<tr><td colspan="18" class="empty-row" style="color:var(--danger)">Failed to load data.</td></tr>';
+            handleError('Could not load report', err);
+        }
+    }
+    return { open };
+})();
 </script>
 </body>
 </html>
