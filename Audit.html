@@ -104,6 +104,11 @@ tr.flash{animation:flash 1.4s ease}
 .combo-list.open{display:block}
 .combo-item{padding:9px 12px;cursor:pointer;font-size:.9rem}
 .combo-item:hover{background:#eff6ff;color:var(--primary)}
+.combo-item.sel{background:#eff6ff;color:var(--primary);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#dbeafe;color:#1e40af;border-radius:999px;padding:4px 6px 4px 10px;font-size:.8rem;font-weight:600}
+.chip button{border:none;background:rgba(30,64,175,.15);color:#1e40af;border-radius:50%;width:18px;height:18px;line-height:16px;cursor:pointer;padding:0;font-size:.85rem}
+.chip button:hover{background:#1e40af;color:#fff}
 .combo-empty{padding:12px;color:var(--muted);font-size:.85rem}
 
 /* Toasts */
@@ -169,9 +174,10 @@ tr.flash{animation:flash 1.4s ease}
                     <div class="field"><label for="auditDate">Date (today)</label><input type="date" id="auditDate" disabled></div>
                     <div class="field"><label for="entryBy">Entry by *</label><input type="text" id="entryBy" placeholder="Your name"></div>
                     <div class="field combo" id="catCombo">
-                        <label for="catSearch">Category *</label>
-                        <input type="text" id="catSearch" placeholder="Search & select category…" autocomplete="off">
+                        <label for="catSearch">Categories * (select one or more)</label>
+                        <input type="text" id="catSearch" placeholder="Search & select categories…" autocomplete="off">
                         <div class="combo-list" id="catList"></div>
+                        <div class="chips" id="catChips"></div>
                     </div>
                 </div>
                 <div style="text-align:right;">
@@ -398,7 +404,7 @@ async function checkActiveAudit() {
 
 async function loadDashboard() {
     currentAuditId = null;
-    currentCategory = null;
+    currentCategories = [];
     setTodayDate();
     if (isCameraOn) await toggleCamera();
     document.getElementById('dashboardPanel').style.display = 'block';
@@ -433,9 +439,10 @@ function loadAudit(session) {
 
     document.getElementById('auditInfoPanel').style.display = 'flex';
     document.getElementById('displayAuditName').textContent = session.audit_name;
-    currentCategory = session.category ? String(session.category).trim() : null;
-    document.getElementById('displayInfo').textContent = `${currentCategory ? 'Category: ' + currentCategory : (session.outlet_name || '-')} - ${fmtDate(session.audit_date)}`;
-    document.getElementById('scanInput').placeholder = currentCategory ? `Scan ${currentCategory} barcode and press Enter…` : 'Scan barcode and press Enter…';
+    currentCategories = sessionCategories(session);
+    const catLabel = currentCategories.length ? 'Categories: ' + currentCategories.join(', ') : (session.outlet_name || '-');
+    document.getElementById('displayInfo').textContent = `${catLabel} - ${fmtDate(session.audit_date)}`;
+    document.getElementById('scanInput').placeholder = currentCategories.length ? 'Scan barcode (selected categories only) and press Enter…' : 'Scan barcode and press Enter…';
     const closeBtn = document.querySelector('#auditInfoPanel button.btn-close');
     if (closeBtn) closeBtn.style.display = 'inline-flex';
 
@@ -470,7 +477,7 @@ async function fetchPreviousAudits() {
             tr.innerHTML = `
                 <td><input type="checkbox" class="audit-merge-check" value="${esc(audit.id)}" aria-label="Select audit"></td>
                 <td><strong>${esc(audit.audit_name)}</strong></td>
-                <td>${esc(audit.category || audit.outlet_name || '-')}</td>
+                <td>${esc(catText(audit))}</td>
                 <td>${esc(audit.created_by || '-')}</td>
                 <td>${fmtDate(audit.audit_date)}</td>
                 <td><span class="badge ${audit.status === 'Closed' ? 'badge-ok' : 'badge-extra'}">${esc(audit.status)}</span></td>
@@ -519,11 +526,20 @@ async function fetchMergedAudits() {
     }
 }
 
-/* ---------- Category combobox ---------- */
+/* ---------- Category combobox (multi-select) ---------- */
 const INV_CATEGORY_COL = 'name'; // column in "inventory" table used as category
 let allCategories = [];
-let selectedCategory = null;
-let currentCategory = null;
+let selectedCategories = [];
+let currentCategories = [];
+
+function sessionCategories(session) {
+    if (Array.isArray(session.categories) && session.categories.length) return session.categories.map(c => String(c).trim());
+    return session.category ? [String(session.category).trim()] : [];
+}
+function catText(audit) {
+    const c = sessionCategories(audit);
+    return c.length ? c.join(', ') : (audit.outlet_name || '-');
+}
 
 function setTodayDate() {
     const d = new Date(), p = n => String(n).padStart(2, '0');
@@ -553,37 +569,44 @@ async function loadCategories() {
 function renderCategoryList(filter) {
     const list = document.getElementById('catList');
     const f = (filter || '').trim().toLowerCase();
-    const items = allCategories.filter(c => c.toLowerCase().includes(f)).slice(0, 100);
+    const items = allCategories.filter(c => c.toLowerCase().includes(f)).slice(0, 150);
     list.innerHTML = items.length
-        ? items.map(c => `<div class="combo-item" data-cat="${esc(c)}">${esc(c)}</div>`).join('')
+        ? items.map(c => `<div class="combo-item${selectedCategories.includes(c) ? ' sel' : ''}" data-cat="${esc(c)}">${selectedCategories.includes(c) ? '✓ ' : ''}${esc(c)}</div>`).join('')
         : '<div class="combo-empty">No matching category</div>';
+}
+
+function renderChips() {
+    document.getElementById('catChips').innerHTML = selectedCategories
+        .map(c => `<span class="chip">${esc(c)}<button type="button" data-rm="${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join('');
+}
+
+function toggleCategory(c) {
+    const i = selectedCategories.indexOf(c);
+    if (i >= 0) selectedCategories.splice(i, 1); else selectedCategories.push(c);
+    document.getElementById('catSearch').classList.remove('invalid');
+    renderChips();
+    renderCategoryList(document.getElementById('catSearch').value);
 }
 
 function initCategoryCombo() {
     const input = document.getElementById('catSearch');
     const list = document.getElementById('catList');
-    input.addEventListener('focus', () => { renderCategoryList(selectedCategory ? '' : input.value); list.classList.add('open'); });
-    input.addEventListener('input', () => {
-        selectedCategory = null;
-        input.classList.remove('selected', 'invalid');
-        renderCategoryList(input.value);
-        list.classList.add('open');
-    });
+    input.addEventListener('focus', () => { renderCategoryList(input.value); list.classList.add('open'); });
+    input.addEventListener('input', () => { input.classList.remove('invalid'); renderCategoryList(input.value); list.classList.add('open'); });
     list.addEventListener('mousedown', e => {
         const item = e.target.closest('.combo-item');
         if (!item) return;
-        e.preventDefault();
-        selectedCategory = item.dataset.cat;
-        input.value = selectedCategory;
-        input.classList.add('selected');
-        input.classList.remove('invalid');
-        list.classList.remove('open');
-        input.blur();
+        e.preventDefault(); // keep the list open for multiple picks
+        toggleCategory(item.dataset.cat);
+    });
+    document.getElementById('catChips').addEventListener('click', e => {
+        const b = e.target.closest('button[data-rm]');
+        if (b) toggleCategory(b.dataset.rm);
     });
     document.addEventListener('click', e => { if (!e.target.closest('#catCombo')) list.classList.remove('open'); });
 }
 
-/* ---------- Create audit (by category) ---------- */
+/* ---------- Create audit (by categories) ---------- */
 async function createNewAudit() {
     const entryEl = document.getElementById('entryBy');
     const catEl = document.getElementById('catSearch');
@@ -592,16 +615,18 @@ async function createNewAudit() {
 
     [entryEl, catEl].forEach(el => el.classList.remove('invalid'));
     if (!entry) { entryEl.classList.add('invalid'); entryEl.focus(); return showToast('Please enter who is doing the entry.', 'warning'); }
-    if (!selectedCategory) { catEl.classList.add('invalid'); catEl.focus(); return showToast('Please search and select a category from the list.', 'warning'); }
+    if (!selectedCategories.length) { catEl.classList.add('invalid'); catEl.focus(); return showToast('Please select at least one category from the list.', 'warning'); }
     if (!date) return showToast('Date is missing. Please reload the page.', 'error');
     if (!mustSb()) return;
 
+    const cats = [...selectedCategories];
+    const nameBase = cats.length > 2 ? `${cats.slice(0, 2).join(', ')} +${cats.length - 2} more` : cats.join(', ');
     const btn = document.getElementById('createBtn');
     setBusy(btn, true, 'Creating…');
     try {
         const { data, error } = await sb.from('audit_sessions').insert([{
-            audit_name: `${selectedCategory} - ${date}`,
-            category: selectedCategory,
+            audit_name: `${nameBase} - ${date}`,
+            categories: cats,
             company_name: '',
             outlet_name: '',
             created_by: entry,
@@ -609,17 +634,17 @@ async function createNewAudit() {
             status: 'In Progress'
         }]).select().single();
         if (error) {
-            if (/category/i.test(error.message || '') && /column|schema/i.test(error.message || '')) {
+            if (/categories/i.test(error.message || '') && /column|schema/i.test(error.message || '')) {
                 console.error(error);
-                return showToast('Database missing "category" column in audit_sessions. Run: alter table audit_sessions add column category text;', 'error');
+                return showToast('Database missing "categories" column in audit_sessions. Run: alter table audit_sessions add column categories text[];', 'error');
             }
             throw error;
         }
-        showToast(`Audit created for "${selectedCategory}". Start scanning!`, 'success');
+        showToast(`Audit created for ${cats.length} categor${cats.length > 1 ? 'ies' : 'y'}. Start scanning!`, 'success');
         localStorage.setItem('currentAuditId', data.id);
-        selectedCategory = null;
+        selectedCategories = [];
+        renderChips();
         catEl.value = '';
-        catEl.classList.remove('selected');
         loadAudit(data);
     } catch (err) {
         handleError('Could not create audit', err);
@@ -787,9 +812,9 @@ async function doScan(barcode) {
             return showToast(`Product not found in inventory: ${barcode}`, 'error');
         }
 
-        if (currentCategory && String(master[INV_CATEGORY_COL] ?? '').trim() !== currentCategory) {
+        if (currentCategories.length && !currentCategories.includes(String(master[INV_CATEGORY_COL] ?? '').trim())) {
             beep(false);
-            return showToast(`"${master.name || barcode}" is in category "${master[INV_CATEGORY_COL] || 'none'}", not "${currentCategory}". Not added.`, 'error');
+            return showToast(`"${master.name || barcode}" is not in the selected categories. Not added.`, 'error');
         }
 
         const { data: existing, error: e1 } = await sb.from('audit_inventory')
