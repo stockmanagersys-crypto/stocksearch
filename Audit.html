@@ -116,6 +116,25 @@ tr.flash{animation:flash 1.4s ease}
 .chip button:hover{background:#1e40af;color:#fff}
 .combo-empty{padding:12px;color:var(--muted);font-size:.85rem}
 
+/* SVG icons */
+.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;flex:none}
+.btn .ic{width:16px;height:16px}
+.sidebar-header{display:flex;align-items:center;gap:10px}.sidebar-header .ic{width:22px;height:22px}
+.menu-toggle{line-height:0}.menu-toggle .ic{width:24px;height:24px}
+.toast .ti .ic{width:12px;height:12px;stroke-width:3.2}
+.chip button{display:inline-flex;align-items:center;justify-content:center}.chip button .ic{width:10px;height:10px;stroke-width:3.2}
+.combo-item .ic{width:14px;height:14px;stroke-width:3;margin-right:4px}
+.icon-btn .ic{width:17px;height:17px}
+.ib-sum{color:#6d28d9}.ib-rep{color:#1d4ed8}.ib-res{color:#15803d}.ib-del{color:#b91c1c}
+
+/* Icon action buttons */
+.act{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
+.icon-btn{width:32px;height:32px;border:none;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;line-height:1;transition:transform .1s,filter .15s}
+.icon-btn:hover{filter:brightness(.95);transform:translateY(-1px)}.icon-btn:active{transform:scale(.94)}
+.ib-sum{background:#ede9fe}.ib-rep{background:#dbeafe}.ib-res{background:#dcfce7}.ib-del{background:#fee2e2}
+.audit-list-table .badge{white-space:nowrap}
+.audit-list-table{min-width:720px}
+
 /* Summary / Report views */
 .view-bar{display:flex;gap:10px;margin-bottom:1rem;flex-wrap:wrap}
 .btn-xls{background:#16a34a}.btn-pdf{background:#dc2626}
@@ -162,13 +181,14 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol></svg>
 
 <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
 <div id="toastRoot" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <div class="sidebar" id="sidebar">
-    <div class="sidebar-header">📦 Stock Manager</div>
+    <div class="sidebar-header"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Stock Manager</div>
     <nav>
         <a href="index.html">Search Stock</a>
         <a href="Audit.html" class="active">Inventory Audit</a>
@@ -180,10 +200,10 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
     <div id="offlineBar">You are offline. Changes will fail until the connection returns.</div>
     <header>
         <div style="display:flex;align-items:center;">
-            <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+            <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
             <h1 id="pageTitle">Inventory Audit</h1>
         </div>
-        <button class="btn btn-new" id="backToDashBtn" style="display:none;font-size:.8rem;padding:.5rem 1rem;background:rgba(255,255,255,.2)" onclick="loadDashboard()">← Back to List</button>
+        <button class="btn btn-new" id="backToDashBtn" style="display:none;font-size:.8rem;padding:.5rem 1rem;background:rgba(255,255,255,.2)" onclick="loadDashboard()"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg> Back to List</button>
     </header>
 
     <main>
@@ -246,7 +266,7 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
 
             <div class="scanner-section" id="scanSection" style="display:none;">
                 <input type="text" id="scanInput" class="scan-input" placeholder="Scan barcode and press Enter…" autofocus autocomplete="off">
-                <button class="btn btn-scan" id="camBtn" onclick="toggleCamera()">📸 Cam</button>
+                <button class="btn btn-scan" id="camBtn" onclick="toggleCamera()"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> Cam</button>
                 <div id="reader-wrapper"><div id="reader"></div></div>
             </div>
 
@@ -264,8 +284,8 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
             </div>
 
             <div id="navButtons" style="margin-bottom:1rem;display:none;grid-template-columns:1fr 1fr;gap:10px;">
-                <button class="btn btn-nav" onclick="goToSummary()">📊 Summary</button>
-                <button class="btn btn-nav" style="background:#10b981;" onclick="goToReport()">📄 Report</button>
+                <button class="btn btn-nav" onclick="goToSummary()"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg> Summary</button>
+                <button class="btn btn-nav" style="background:#10b981;" onclick="goToReport()"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg> Report</button>
             </div>
 
             <div class="filter-area" id="filterArea" style="display:none;">
@@ -288,15 +308,15 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
         <!-- 3. SUMMARY VIEW -->
         <div id="summaryPanel" style="display:none;">
             <div class="view-bar">
-                <button class="btn btn-ghost" onclick="viewBack()">← Back</button>
-                <button class="btn btn-new" onclick="openReport(viewAuditId)">📄 Full Report</button>
+                <button class="btn btn-ghost" onclick="viewBack()"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg> Back</button>
+                <button class="btn btn-new" onclick="openReport(viewAuditId)"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg> Full Report</button>
             </div>
             <div class="viewinfo" id="smInfo"></div>
             <div class="stats-bar" id="smStats"></div>
             <div class="toolbar2">
                 <strong>Category-wise summary</strong><span class="spacer"></span>
-                <button class="btn btn-xls" id="smXls" disabled>⬇ Excel</button>
-                <button class="btn btn-pdf" id="smPdf" disabled>⬇ PDF</button>
+                <button class="btn btn-xls" id="smXls" disabled><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Excel</button>
+                <button class="btn btn-pdf" id="smPdf" disabled><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> PDF</button>
             </div>
             <div class="table-container sm">
                 <table>
@@ -311,8 +331,8 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
         <!-- 4. REPORT VIEW -->
         <div id="reportPanel" style="display:none;">
             <div class="view-bar">
-                <button class="btn btn-ghost" onclick="viewBack()">← Back</button>
-                <button class="btn btn-new" onclick="openSummary(viewAuditId)">📊 Summary</button>
+                <button class="btn btn-ghost" onclick="viewBack()"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg> Back</button>
+                <button class="btn btn-new" onclick="openSummary(viewAuditId)"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg> Summary</button>
             </div>
             <div class="viewinfo" id="rpInfo"></div>
             <div class="stats-bar" id="rpStats"></div>
@@ -325,8 +345,8 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
                 </select>
                 <label><input type="checkbox" id="rpScanned"> Scanned items only</label>
                 <span class="spacer"></span>
-                <button class="btn btn-xls" id="rpXls" disabled>⬇ Excel</button>
-                <button class="btn btn-pdf" id="rpPdf" disabled>⬇ PDF</button>
+                <button class="btn btn-xls" id="rpXls" disabled><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Excel</button>
+                <button class="btn btn-pdf" id="rpPdf" disabled><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> PDF</button>
             </div>
             <div class="table-container">
                 <table>
@@ -341,6 +361,7 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
 </div>
 
 <script>
+const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const SUPABASE_URL = "https://vrsdpyodfejjuihutgag.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZyc2RweW9kZmVqanVpaHV0Z2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3MDU1MjAsImV4cCI6MjA4MzI4MTUyMH0.lHEpLJDfeHBRWElnW11wggWr59yXSgRAff3n1ZFTeDE";
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -375,11 +396,11 @@ function mustSb() {
 
 function showToast(msg, type = 'success') {
     const root = document.getElementById('toastRoot');
-    const icons = { success: '✓', error: '!', warning: '!', info: 'i' };
+    const icons = { success: ic('check'), error: ic('alert'), warning: ic('alert'), info: ic('info') };
     const t = document.createElement('div');
     t.className = 'toast ' + type;
     t.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    t.innerHTML = `<span class="ti">${icons[type] || 'i'}</span><span>${esc(msg)}</span>`;
+    t.innerHTML = `<span class="ti">${icons[type] || icons.info}</span><span>${esc(msg)}</span>`;
     const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 260); };
     t.onclick = close;
     root.appendChild(t);
@@ -561,10 +582,12 @@ async function fetchPreviousAudits() {
                 <td>${fmtDate(audit.audit_date)}</td>
                 <td><span class="badge ${audit.status === 'Closed' ? 'badge-ok' : 'badge-extra'}">${esc(audit.status)}</span></td>
                 <td>
-                    <a class="action-link" onclick="openSummary('${esc(audit.id)}', 'list')">Summary</a>
-                    <a class="action-link" onclick="openReport('${esc(audit.id)}', 'list')">Report</a>
-                    <a class="action-link" onclick="confirmEditAudit('${esc(audit.id)}')">${audit.status === 'Closed' ? 'Edit' : 'View'}</a>
-                    ${audit.status === 'Closed' ? `<a class="action-link delete" onclick="deleteAudit('${esc(audit.id)}')">Delete</a>` : ''}
+                    <div class="act">
+                        <button class="icon-btn ib-sum" title="Summary" aria-label="Summary" onclick="openSummary('${esc(audit.id)}', 'list')"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></button>
+                        <button class="icon-btn ib-rep" title="Report" aria-label="Report" onclick="openReport('${esc(audit.id)}', 'list')"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></button>
+                        <button class="icon-btn ib-res" title="${audit.status === 'Closed' ? 'Reopen & scan' : 'Resume & scan'}" aria-label="Resume" onclick="confirmEditAudit('${esc(audit.id)}')"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
+                        <button class="icon-btn ib-del" title="Delete" aria-label="Delete" onclick="deleteAudit('${esc(audit.id)}')"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                    </div>
                 </td>`;
             tbody.appendChild(tr);
         });
@@ -595,8 +618,12 @@ async function fetchMergedAudits() {
                 <td>${esc(audit.created_by || '-')}</td>
                 <td><span class="badge badge-merged">${esc(audit.status)}</span></td>
                 <td>
-                    <a class="action-link" onclick="openReport('${esc(audit.id)}', 'list')">Report</a>
-                    ${audit.status === 'In Progress' ? `<a class="action-link delete" onclick="deleteMergedAudit('${esc(audit.id)}')">Delete</a>` : ''}
+                    <div class="act">
+                        <button class="icon-btn ib-sum" title="Summary" aria-label="Summary" onclick="openSummary('${esc(audit.id)}', 'list')"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></button>
+                        <button class="icon-btn ib-rep" title="Report" aria-label="Report" onclick="openReport('${esc(audit.id)}', 'list')"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></button>
+                        <button class="icon-btn ib-res" title="${audit.status === 'Closed' ? 'Reopen & scan' : 'Resume & scan'}" aria-label="Resume" onclick="confirmEditAudit('${esc(audit.id)}')"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
+                        <button class="icon-btn ib-del" title="Delete" aria-label="Delete" onclick="deleteMergedAudit('${esc(audit.id)}')"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                    </div>
                 </td>`;
             tbody.appendChild(tr);
         });
@@ -676,13 +703,13 @@ function renderCategoryList(filter) {
     const f = (filter || '').trim().toLowerCase();
     const items = allCategories.filter(c => c.toLowerCase().includes(f)).slice(0, 150);
     list.innerHTML = items.length
-        ? items.map(c => `<div class="combo-item${selectedCategories.includes(c) ? ' sel' : ''}" data-cat="${esc(c)}">${selectedCategories.includes(c) ? '✓ ' : ''}${esc(c)}</div>`).join('')
+        ? items.map(c => `<div class="combo-item${selectedCategories.includes(c) ? ' sel' : ''}" data-cat="${esc(c)}">${selectedCategories.includes(c) ? ic('check') : ''}${esc(c)}</div>`).join('')
         : '<div class="combo-empty">No matching category</div>';
 }
 
 function renderChips() {
     document.getElementById('catChips').innerHTML = selectedCategories
-        .map(c => `<span class="chip">${esc(c)}<button type="button" data-rm="${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join('');
+        .map(c => `<span class="chip">${esc(c)}<button type="button" data-rm="${esc(c)}" aria-label="Remove ${esc(c)}">${ic('x')}</button></span>`).join('');
 }
 
 function toggleCategory(c) {
@@ -1176,12 +1203,12 @@ async function toggleCamera() {
         } catch (err) { console.error(err); }
         wrapper.style.display = 'none';
         isCameraOn = false;
-        btn.textContent = '📸 Cam';
+        btn.innerHTML = ic('camera') + ' Cam';
     } else {
         if (typeof Html5Qrcode === 'undefined') return showToast('Camera scanner library failed to load.', 'error');
         wrapper.style.display = 'block';
         isCameraOn = true;
-        btn.textContent = '⏹ Stop';
+        btn.innerHTML = ic('stop') + ' Stop';
         try {
             html5QrCode = new Html5Qrcode("reader");
             await html5QrCode.start({ facingMode: "environment" }, { fps: 15, qrbox: { width: 250, height: 200 } },
@@ -1189,7 +1216,7 @@ async function toggleCamera() {
         } catch (err) {
             wrapper.style.display = 'none';
             isCameraOn = false;
-            btn.textContent = '📸 Cam';
+            btn.innerHTML = ic('camera') + ' Cam';
             const denied = /permission|denied|NotAllowed/i.test(String(err));
             showToast(denied ? 'Camera permission denied. Allow camera access in browser settings.' : 'Could not start camera: ' + errMsg(err), 'error');
         }
