@@ -71,9 +71,19 @@ input.invalid{border-color:var(--danger);box-shadow:0 0 0 3px rgba(220,38,38,.12
 .scanner-section{background:var(--surface);padding:1rem;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;border:2px solid transparent;transition:opacity .2s}
 .scanner-section.locked{border-color:var(--danger);opacity:.6;pointer-events:none}
 .scan-input{flex:1;min-width:250px;padding:1rem;font-size:1.1rem;border:2px solid var(--primary);border-radius:var(--radius)}
-#reader-wrapper{width:300px;height:250px;background:#000;border-radius:var(--radius);overflow:hidden;display:none;margin-left:auto}
-#reader{width:100%;height:100%;object-fit:cover}
-#reader a{display:none!important}
+#reader{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#000;border:none!important;padding:0!important}
+#reader video{max-width:100%;max-height:100%}
+#reader a,#reader img[alt="Info icon"]{display:none!important}
+.scan-overlay{position:fixed;inset:0;background:#000;z-index:2800;display:none;flex-direction:column;align-items:center;justify-content:center;transition:box-shadow .1s}
+.scan-overlay.flash-ok{box-shadow:inset 0 0 0 8px #22c55e}
+.scan-overlay.flash-err{box-shadow:inset 0 0 0 8px #ef4444}
+.so-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;background:linear-gradient(rgba(0,0,0,.65),transparent);z-index:2}
+.so-btn{width:46px;height:46px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px)}
+.so-btn .ic{width:22px;height:22px}.so-btn.on{background:#facc15;color:#111}
+.so-count{color:#fff;font-weight:700;background:rgba(255,255,255,.2);padding:9px 16px;border-radius:999px;font-size:.95rem}
+.so-bottom{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:rgba(15,23,42,.88);color:#fff;border-radius:14px;padding:14px 16px;z-index:2;transition:background .15s;text-align:center}
+.so-bottom.ok{background:rgba(22,163,74,.95)}.so-bottom.err{background:rgba(220,38,38,.95)}
+.so-title{font-weight:700;font-size:1.05rem;line-height:1.3}.so-sub{font-size:.9rem;opacity:.92;margin-top:2px}
 
 .stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem}
 .stat-card{background:var(--surface);padding:1rem;border-radius:var(--radius);box-shadow:var(--shadow);text-align:center;border-left:4px solid var(--primary)}
@@ -174,16 +184,25 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
 @media (max-width:768px){
 .sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}
 .main-content{margin-left:0;width:100%}.menu-toggle{display:block}
-.scanner-section{flex-direction:column;align-items:stretch}#reader-wrapper{margin:0 auto;width:100%}
+.scanner-section{flex-direction:column;align-items:stretch}
 #toastRoot{top:auto;bottom:16px;right:16px;left:16px;width:auto}
 #auditInfoPanel{flex-direction:column;align-items:flex-start!important}
 }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol></svg>
 
 <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+<div class="scan-overlay" id="scanOverlay" role="dialog" aria-label="Barcode scanner">
+    <div id="reader"></div>
+    <div class="so-top">
+        <button class="so-btn" onclick="toggleCamera()" aria-label="Close scanner"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <div class="so-count"><span id="soCount">0</span> scanned</div>
+        <button class="so-btn" id="soTorch" style="display:none" onclick="toggleTorch()" aria-label="Flashlight"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg></button>
+    </div>
+    <div class="so-bottom" id="soCard"><div class="so-title" id="soTitle">Point the camera at a barcode</div><div class="so-sub" id="soSub">Scans are added automatically</div></div>
+</div>
 <div id="toastRoot" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
@@ -267,7 +286,6 @@ tfoot td{font-weight:700;background:#f8fafc;position:sticky;bottom:0}
             <div class="scanner-section" id="scanSection" style="display:none;">
                 <input type="text" id="scanInput" class="scan-input" placeholder="Scan barcode and press Enter…" autofocus autocomplete="off">
                 <button class="btn btn-scan" id="camBtn" onclick="toggleCamera()"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> Cam</button>
-                <div id="reader-wrapper"><div id="reader"></div></div>
             </div>
 
             <div class="history-bar" id="historyBar" style="display:none;">
@@ -409,13 +427,18 @@ function showToast(msg, type = 'success') {
 }
 
 let audioCtx;
+function unlockAudio() {
+    try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+}
 function beep(ok = true) {
+    try { if (navigator.vibrate) navigator.vibrate(ok ? 60 : [120, 60, 120]); } catch (e) {}
     try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        unlockAudio();
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = ok ? 'square' : 'sawtooth';
         o.connect(g); g.connect(audioCtx.destination);
-        o.frequency.value = ok ? 880 : 220; g.gain.value = 0.07;
-        o.start(); o.stop(audioCtx.currentTime + (ok ? 0.08 : 0.25));
+        o.frequency.value = ok ? 1500 : 220; g.gain.value = ok ? 0.12 : 0.15;
+        o.start(); o.stop(audioCtx.currentTime + (ok ? 0.09 : 0.3));
     } catch (e) {}
 }
 
@@ -927,51 +950,65 @@ document.getElementById('scanInput').addEventListener('keypress', (e) => {
 // Scans are queued so fast scanner input is never dropped or raced
 function processScan(barcode, fromCamera = false) {
     if (fromCamera) {
-        if (barcode === lastCam.code && Date.now() - lastCam.t < 2000) return Promise.resolve();
+        if (barcode === lastCam.code && Date.now() - lastCam.t < 1200) return Promise.resolve();
         lastCam = { code: barcode, t: Date.now() };
     }
     scanQueue = scanQueue.then(() => doScan(barcode));
     return scanQueue;
 }
 
+function notifyScan(kind, title, sub = '') {
+    if (isCameraOn) return scannerShow(kind, title, sub);
+    showToast(sub ? `${title} — ${sub}` : title, kind === 'ok' ? 'success' : (kind === 'warn' ? 'warning' : 'error'));
+}
+
 async function doScan(barcode) {
-    if (!currentAuditId) return showToast('No active audit selected.', 'warning');
+    if (!currentAuditId) return notifyScan('warn', 'No active audit selected.');
     try {
-        const { data: master, error } = await sb.from('inventory').select('*').eq('barcode', barcode).single();
-        if (error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows
+        // Product lookup: local cache first (fast), database only on a miss
+        let master = invMap.get(barcode);
+        if (!master) {
+            const { data, error } = await sb.from('inventory').select(INV_COLS).eq('barcode', barcode).maybeSingle();
+            if (error) throw error;
+            master = data;
+            if (master) invMap.set(barcode, master);
+        }
         if (!master) {
             beep(false);
-            return showToast(`Product not found in inventory: ${barcode}`, 'error');
+            return notifyScan('error', 'Product not found', barcode);
         }
 
         if (currentCategories.length && !currentCategories.includes(String(master[INV_CATEGORY_COL] ?? '').trim())) {
             beep(false);
-            return showToast(`"${master.name || barcode}" is not in the selected categories. Not added.`, 'error');
+            return notifyScan('error', `${master.name || barcode}`, 'Not in the selected categories. Not added.');
         }
 
         const { data: existing, error: e1 } = await sb.from('audit_inventory')
             .select('*').eq('audit_id', currentAuditId).eq('barcode', barcode).maybeSingle();
         if (e1) throw e1;
 
-        let qty = 1;
+        let row;
         if (existing) {
-            qty = existing.scanned_qty + 1;
-            const { error: e2 } = await sb.from('audit_inventory').update({ scanned_qty: qty, last_scanned_at: new Date() }).eq('id', existing.id);
+            const { data, error: e2 } = await sb.from('audit_inventory')
+                .update({ scanned_qty: existing.scanned_qty + 1, last_scanned_at: new Date() }).eq('id', existing.id).select().single();
             if (e2) throw e2;
+            row = data;
         } else {
-            const { error: e3 } = await sb.from('audit_inventory').insert([{
+            const { data, error: e3 } = await sb.from('audit_inventory').insert([{
                 audit_id: currentAuditId, barcode: master.barcode, name: master.name, style_code: master.style_code,
                 color: master.color, size: master.size, balance: master.balance, scanned_qty: 1
-            }]);
+            }]).select().single();
             if (e3) throw e3;
+            row = data;
         }
 
         lastScannedBarcode = barcode;
+        applyLocalRow(row);
         beep(true);
-        showToast(`${master.name || barcode} — Qty: ${qty}`, 'success');
-        await fetchAuditData();
+        notifyScan('ok', master.name || barcode, `${[master.color, master.size].filter(Boolean).join(' / ') || master.barcode}  |  Qty: ${row.scanned_qty}`);
     } catch (err) {
         beep(false);
+        if (isCameraOn) scannerShow('error', 'Scan failed', errMsg(err));
         handleError('Scan failed', err);
     }
 }
@@ -983,6 +1020,37 @@ async function enrichInventory(barcodes) {
         if (error) throw error;
         data.forEach(r => invMap.set(r.barcode, r));
     }
+}
+
+function decorateRow(item) {
+    const inv = invMap.get(item.barcode) || {};
+    const bal = item.balance || 0;
+    const sc = item.scanned_qty || 0;
+    let mis = bal - sc;
+    let ext = sc - bal;
+    if (mis < 0) mis = 0;
+    if (ext < 0) ext = 0;
+    let st = 'OK';
+    if (mis > 0) st = 'Missing';
+    if (ext > 0) st = 'Extra';
+    return {
+        ...item,
+        style_code: pick(inv.style_code, item.style_code) || '',
+        color: pick(inv.color, item.color) || '',
+        size: pick(inv.size, item.size) || '',
+        rcv_qty: inv.rcv_qty ?? 0, trans_qty: inv.trans_qty ?? 0, sale_qty: inv.sale_qty ?? 0,
+        conv_in: inv.conv_in ?? 0, conv_out: inv.conv_out ?? 0, adj_qty: inv.adj_qty ?? 0,
+        missing_qty: mis, extra_qty: ext, status: st
+    };
+}
+
+// Instant UI update after a scan (no full reload)
+function applyLocalRow(row) {
+    const d = decorateRow(row);
+    const i = auditData.findIndex(x => x.id === d.id);
+    if (i >= 0) auditData.splice(i, 1);
+    auditData.unshift(d);
+    updateStats(); updateHistory(); updateFilterDropdown(); renderTable();
 }
 
 async function fetchAuditData() {
@@ -999,27 +1067,7 @@ async function fetchAuditData() {
         try { await enrichInventory(rows.map(r => r.barcode)); }
         catch (e) { handleError('Could not load extra product details', e); }
 
-        auditData = rows.map(item => {
-            const inv = invMap.get(item.barcode) || {};
-            const bal = item.balance || 0;
-            const sc = item.scanned_qty || 0;
-            let mis = bal - sc;
-            let ext = sc - bal;
-            if (mis < 0) mis = 0;
-            if (ext < 0) ext = 0;
-            let st = 'OK';
-            if (mis > 0) st = 'Missing';
-            if (ext > 0) st = 'Extra';
-            return {
-                ...item,
-                style_code: pick(inv.style_code, item.style_code) || '',
-                color: pick(inv.color, item.color) || '',
-                size: pick(inv.size, item.size) || '',
-                rcv_qty: inv.rcv_qty ?? 0, trans_qty: inv.trans_qty ?? 0, sale_qty: inv.sale_qty ?? 0,
-                conv_in: inv.conv_in ?? 0, conv_out: inv.conv_out ?? 0, adj_qty: inv.adj_qty ?? 0,
-                missing_qty: mis, extra_qty: ext, status: st
-            };
-        });
+        auditData = rows.map(decorateRow);
 
         if (categoryInvPromise) await categoryInvPromise;
         updateStats();
@@ -1194,33 +1242,91 @@ async function deleteMergedAudit(id) {
 function goToSummary() { openSummary(currentAuditId, 'audit'); }
 function goToReport() { openReport(currentAuditId, 'audit'); }
 
-async function toggleCamera() {
-    const wrapper = document.getElementById('reader-wrapper');
-    const btn = document.getElementById('camBtn');
-    if (isCameraOn) {
+let torchFeature = null, torchOn = false, wakeLock = null, scanCount = 0, soTimer = null;
+
+function scannerShow(kind, title, sub = '') {
+    const ov = document.getElementById('scanOverlay');
+    document.getElementById('soCard').className = 'so-bottom ' + (kind === 'ok' ? 'ok' : 'err');
+    document.getElementById('soTitle').textContent = title;
+    document.getElementById('soSub').textContent = sub;
+    if (kind === 'ok') { scanCount++; document.getElementById('soCount').textContent = scanCount; }
+    ov.classList.remove('flash-ok', 'flash-err'); void ov.offsetWidth;
+    ov.classList.add(kind === 'ok' ? 'flash-ok' : 'flash-err');
+    clearTimeout(soTimer); soTimer = setTimeout(() => ov.classList.remove('flash-ok', 'flash-err'), 350);
+}
+
+function onScannerKey(e) { if (e.key === 'Escape') closeScanner(); }
+
+async function toggleCamera() { return isCameraOn ? closeScanner() : openScanner(); }
+
+async function openScanner() {
+    if (!currentAuditId) return showToast('Open an audit first.', 'warning');
+    if (typeof Html5Qrcode === 'undefined') return showToast('Camera scanner library failed to load.', 'error');
+    unlockAudio();
+    const ov = document.getElementById('scanOverlay');
+    scanCount = 0; torchOn = false; torchFeature = null;
+    document.getElementById('soCount').textContent = '0';
+    document.getElementById('soTitle').textContent = 'Point the camera at a barcode';
+    document.getElementById('soSub').textContent = 'Scans are added automatically';
+    document.getElementById('soCard').className = 'so-bottom';
+    document.getElementById('soTorch').style.display = 'none';
+    document.getElementById('soTorch').classList.remove('on');
+    ov.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onScannerKey);
+    isCameraOn = true;
+
+    const F = window.Html5QrcodeSupportedFormats;
+    const formats = F ? ['QR_CODE', 'CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF', 'CODABAR'].map(k => F[k]).filter(v => v !== undefined) : undefined;
+    const cfg = {
+        fps: 25,
+        qrbox: (vw, vh) => ({ width: Math.floor(vw * 0.88), height: Math.floor(Math.min(vh * 0.3, vw * 0.45)) }),
+        disableFlip: true
+    };
+    const onDecode = t => { const code = String(t || '').trim(); if (code) processScan(code, true); };
+
+    try {
+        html5QrCode = new Html5Qrcode('reader', { formatsToSupport: formats, experimentalFeatures: { useBarCodeDetectorIfSupported: true }, verbose: false });
         try {
-            if (html5QrCode) { await html5QrCode.stop(); await html5QrCode.clear(); }
-        } catch (err) { console.error(err); }
-        wrapper.style.display = 'none';
-        isCameraOn = false;
-        btn.innerHTML = ic('camera') + ' Cam';
-    } else {
-        if (typeof Html5Qrcode === 'undefined') return showToast('Camera scanner library failed to load.', 'error');
-        wrapper.style.display = 'block';
-        isCameraOn = true;
-        btn.innerHTML = ic('stop') + ' Stop';
-        try {
-            html5QrCode = new Html5Qrcode("reader");
-            await html5QrCode.start({ facingMode: "environment" }, { fps: 15, qrbox: { width: 250, height: 200 } },
-                (t) => { processScan(t, true); }, () => {});
-        } catch (err) {
-            wrapper.style.display = 'none';
-            isCameraOn = false;
-            btn.innerHTML = ic('camera') + ' Cam';
-            const denied = /permission|denied|NotAllowed/i.test(String(err));
-            showToast(denied ? 'Camera permission denied. Allow camera access in browser settings.' : 'Could not start camera: ' + errMsg(err), 'error');
+            await html5QrCode.start({ facingMode: 'environment' },
+                { ...cfg, videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }, onDecode, () => {});
+        } catch (e1) {
+            if (/permission|denied|NotAllowed/i.test(String(e1))) throw e1;
+            await html5QrCode.start({ facingMode: 'environment' }, cfg, onDecode, () => {}); // retry with plain settings
         }
+        try { await html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+        try {
+            torchFeature = html5QrCode.getRunningTrackCameraCapabilities().torchFeature();
+            if (torchFeature.isSupported()) document.getElementById('soTorch').style.display = 'flex';
+        } catch (e) { torchFeature = null; }
+        try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+        document.getElementById('camBtn').innerHTML = ic('stop') + ' Stop';
+    } catch (err) {
+        await closeScanner(true);
+        const denied = /permission|denied|NotAllowed/i.test(String(err));
+        showToast(denied ? 'Camera permission denied. Allow camera access in browser settings.' : 'Could not start camera: ' + errMsg(err), 'error');
     }
+}
+
+async function closeScanner(silent) {
+    const n = scanCount;
+    try { if (html5QrCode) { await html5QrCode.stop(); await html5QrCode.clear(); } } catch (err) { console.error(err); }
+    try { if (wakeLock) { await wakeLock.release(); } } catch (e) {}
+    wakeLock = null; torchFeature = null; torchOn = false; isCameraOn = false;
+    document.removeEventListener('keydown', onScannerKey);
+    document.getElementById('scanOverlay').style.display = 'none';
+    document.body.style.overflow = '';
+    document.getElementById('camBtn').innerHTML = ic('camera') + ' Cam';
+    if (!silent && n > 0) showToast(`${n} scan${n > 1 ? 's' : ''} added`, 'success');
+}
+
+async function toggleTorch() {
+    if (!torchFeature) return;
+    try {
+        await torchFeature.apply(!torchOn);
+        torchOn = !torchOn;
+        document.getElementById('soTorch').classList.toggle('on', torchOn);
+    } catch (e) { showToast('Flashlight is not available.', 'warning'); }
 }
 
 /* ======================================================================
