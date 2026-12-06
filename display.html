@@ -6,7 +6,8 @@
     <title>Smart Display Audit System</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-    
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
     <style>
         :root {
             --primary: #2563eb;
@@ -45,7 +46,7 @@
         .search-input-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-sub); pointer-events: none; }
         .search-input { width: 100%; padding: 0.85rem 1rem 0.85rem 2.5rem; border: 2px solid var(--border); border-radius: 10px; font-size: 1rem; background: var(--surface); transition: border-color 0.2s; }
         .search-input:focus { outline: none; border-color: var(--primary); }
-        
+
         .category-suggestions { position: absolute; top: 100%; left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 0 0 10px 10px; max-height: 250px; overflow-y: auto; z-index: 50; display: none; box-shadow: var(--shadow); }
         .suggestion-item { padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
         .suggestion-item:hover { background: #f1f5f9; }
@@ -62,9 +63,11 @@
         .style-header { padding: 1rem; background: #f8fafc; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
         .style-code { font-weight: 700; font-size: 1.1rem; color: var(--primary); }
         .style-meta { font-size: 0.85rem; color: var(--text-sub); }
-        
+
         .color-row { padding: 0.75rem 1rem; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; }
         .color-row:last-child { border-bottom: none; }
+        .color-row.flash { animation: rowFlash 1.4s ease; }
+        @keyframes rowFlash { from { background: #bbf7d0; } to { background: transparent; } }
         .color-info { display: flex; align-items: center; gap: 0.75rem; }
         .color-name { font-weight: 500; }
         .stock-badge { background: #e2e8f0; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; color: var(--text-sub); }
@@ -72,7 +75,7 @@
         .audit-actions { display: flex; gap: 0.5rem; }
         .btn-audit { flex: 1; padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; color: var(--text-sub); }
         .btn-audit:active { transform: scale(0.95); }
-        
+
         .btn-audit.status-displayed { background: #dcfce7; border-color: var(--success); color: #15803d; }
         .btn-audit.status-missing { background: #fee2e2; border-color: var(--danger); color: #b91c1c; }
         .btn-audit.selected { box-shadow: 0 0 0 2px var(--primary); }
@@ -85,7 +88,7 @@
         .report-card { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 1rem; overflow: hidden; }
         .report-header { padding: 1.5rem; background: #fff; }
         .report-header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #f1f5f9; }
-        
+
         .report-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
         .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; }
         .btn-outline:hover { background: #eff6ff; }
@@ -105,14 +108,14 @@
         .report-section { margin-bottom: 1.5rem; }
         .report-section:last-child { margin-bottom: 0; }
         .report-section h4 { margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-sub); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
-        
+
         .report-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: white; border-radius: 8px; overflow: hidden; }
         .report-table th, .report-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #f1f5f9; }
         .report-table th { background: #f1f5f9; color: var(--text-sub); font-weight: 600; font-size: 0.8rem; }
-        
-        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--text-main); color: white; padding: 0.75rem 1.5rem; border-radius: 50px; font-size: 0.9rem; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.3s; display: flex; align-items: center; gap: 8px; }
+
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--text-main); color: white; padding: 0.75rem 1.5rem; border-radius: 50px; font-size: 0.9rem; z-index: 3000; opacity: 0; pointer-events: none; transition: opacity 0.3s; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); }
         .toast.show { opacity: 1; }
-        
+
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 150; display: none; align-items: center; justify-content: center; padding: 1rem; }
         .modal { background: var(--surface); padding: 1.5rem; border-radius: 12px; width: 100%; max-width: 400px; text-align: center; }
         .modal-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem; }
@@ -154,6 +157,32 @@
         .text-success { color: var(--success); }
         .text-danger { color: var(--danger); }
         .text-warning { color: var(--warning); }
+
+        /* === BARCODE SCAN BAR === */
+        .scan-bar { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+        .scan-bar .search-input-wrapper { flex: 1; }
+        .scan-bar .search-input { border-color: var(--primary); }
+        .btn-scan { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 0 1.1rem; font-weight: 700; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+        .btn-scan:active { transform: scale(0.97); }
+
+        /* === FULLSCREEN SCANNER === */
+        #reader { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; border: none !important; padding: 0 !important; }
+        #reader video { max-width: 100%; max-height: 100%; }
+        #reader a, #reader img[alt="Info icon"] { display: none !important; }
+        .scan-overlay { position: fixed; inset: 0; background: #000; z-index: 2800; display: none; flex-direction: column; align-items: center; justify-content: center; transition: box-shadow .1s; }
+        .scan-overlay.flash-ok { box-shadow: inset 0 0 0 8px #22c55e; }
+        .scan-overlay.flash-warn { box-shadow: inset 0 0 0 8px #f59e0b; }
+        .scan-overlay.flash-err { box-shadow: inset 0 0 0 8px #ef4444; }
+        .so-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px; background: linear-gradient(rgba(0,0,0,.65), transparent); z-index: 2; }
+        .so-btn { width: 46px; height: 46px; border-radius: 50%; border: none; background: rgba(255,255,255,.2); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(6px); }
+        .so-btn.on { background: #facc15; color: #111; }
+        .so-count { color: #fff; font-weight: 700; background: rgba(255,255,255,.2); padding: 9px 16px; border-radius: 999px; font-size: .95rem; }
+        .so-bottom { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); background: rgba(15,23,42,.88); color: #fff; border-radius: 14px; padding: 14px 16px; z-index: 2; transition: background .15s; text-align: center; }
+        .so-bottom.ok { background: rgba(22,163,74,.95); }
+        .so-bottom.warn { background: rgba(217,119,6,.95); }
+        .so-bottom.err { background: rgba(220,38,38,.95); }
+        .so-title { font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+        .so-sub { font-size: .9rem; opacity: .92; margin-top: 2px; }
     </style>
 </head>
 <body>
@@ -169,7 +198,7 @@
     <main>
         <!-- AUDIT VIEW -->
         <section id="view-audit" class="view-section active">
-            
+
             <!-- Auto-Save Resume Banner (hidden by default) -->
             <div id="autosave-banner" class="autosave-banner hidden">
                 <div class="autosave-banner-text">
@@ -206,6 +235,20 @@
                         <span class="stat-val" id="stat-completion">0%</span>
                         <span class="stat-label">Done</span>
                     </div>
+                </div>
+
+                <!-- Barcode scan: hardware scanner / keyboard (Enter) or full-screen camera -->
+                <div class="scan-bar">
+                    <div class="search-input-wrapper">
+                        <div class="search-input-icon">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M20 5h-6v6h6V5zm-6 8h1.5v1.5H14V13zm1.5 1.5H17V16h-1.5v-1.5zM17 13h1.5v1.5H17V13zm-3 3h1.5v1.5H14V16zm1.5 1.5H17V19h-1.5v-1.5zM17 16h1.5v1.5H17V16zm1.5-1.5H20V16h-1.5v-1.5zm0 3H20V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg>
+                        </div>
+                        <input type="text" id="scan-input" class="search-input" placeholder="Scan barcode to mark Display..." autocomplete="off">
+                    </div>
+                    <button class="btn-scan" onclick="openScanner()">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+                        Scan
+                    </button>
                 </div>
 
                 <div class="search-container">
@@ -300,6 +343,24 @@
         <button class="btn-submit" onclick="validateAndUpdateReport()">Update Report</button>
     </footer>
 
+    <!-- Fullscreen Barcode Scanner -->
+    <div class="scan-overlay" id="scanOverlay" role="dialog" aria-label="Barcode scanner">
+        <div id="reader"></div>
+        <div class="so-top">
+            <button class="so-btn" onclick="closeScanner()" aria-label="Close scanner">
+                <svg class="icon-lg" style="fill:currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+            <div class="so-count"><span id="soCount">0</span> marked</div>
+            <button class="so-btn" id="soTorch" style="display:none" onclick="toggleTorch()" aria-label="Flashlight">
+                <svg class="icon-lg" style="fill:currentColor" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+            </button>
+        </div>
+        <div class="so-bottom" id="soCard">
+            <div class="so-title" id="soTitle">Point the camera at a barcode</div>
+            <div class="so-sub" id="soSub">The product is marked Display automatically</div>
+        </div>
+    </div>
+
     <!-- Toast -->
     <div id="toast" class="toast">
         <svg class="icon text-success" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
@@ -315,7 +376,7 @@
             <div class="modal-body" id="modal-msg">You have items that were not checked.</div>
             <div class="modal-actions">
                 <button class="btn-secondary" onclick="closeModal()">Go Back</button>
-                <button class="btn-submit" onclick="confirmSubmission()">Proceed Anyway</button>
+                <button class="btn-submit" onclick="confirmSubmission()">Mark Missing &amp; Submit</button>
             </div>
         </div>
     </div>
@@ -408,6 +469,7 @@
             categorySearch: document.getElementById('category-search'),
             categorySuggestions: document.getElementById('category-suggestions'),
             styleSearch: document.getElementById('style-search'),
+            scanInput: document.getElementById('scan-input'),
             dashboard: document.getElementById('dashboard'),
             styleList: document.getElementById('style-list'),
             emptyState: document.getElementById('empty-state'),
@@ -435,6 +497,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             setupCategorySearch();
             setupStyleSearch();
+            setupScanInput();
             checkForSavedAudit();
         });
 
@@ -442,6 +505,8 @@
         // 5. TAB SWITCHING
         // ===================================================================
         function switchTab(tab) {
+            if (isCameraOn) closeScanner(true);
+
             // If edit view is active, close it first
             if (tab !== 'edit') {
                 document.getElementById('view-edit').classList.remove('active');
@@ -470,6 +535,8 @@
         // ===================================================================
         // 6. AUTO-SAVE: LOCAL STORAGE
         // ===================================================================
+        let saveTimer = null;
+
         function saveAuditToLocalStorage() {
             if (!state.currentCategory || !state.groupedData || state.groupedData.length === 0) return;
             const snapshot = {
@@ -490,7 +557,14 @@
             }
         }
 
+        // Debounced save (used during fast barcode scanning)
+        function scheduleSave() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(saveAuditToLocalStorage, 400);
+        }
+
         function clearLocalStorage() {
+            clearTimeout(saveTimer);
             localStorage.removeItem(LS_KEY);
         }
 
@@ -755,6 +829,7 @@
                     const uniqueId = `${style.code}-${color.name}`;
                     const row = document.createElement('div');
                     row.className = 'color-row';
+                    row.id = `row-${uniqueId}`;
                     row.innerHTML = `
                         <div class="color-info">
                             <span class="color-name">${color.name}</span>
@@ -775,7 +850,7 @@
             });
         }
 
-        function setAuditStatus(uniqueId, status) {
+        function setAuditStatus(uniqueId, status, silent = false) {
             state.auditState[uniqueId] = status;
 
             const btnMissing = document.getElementById(`btn-missing-${uniqueId}`);
@@ -789,9 +864,10 @@
                 btnMissing.classList.remove('status-missing', 'selected');
             }
 
-            showToast('Action Saved', 'success');
+            if (!silent) showToast('Action Saved', 'success');
             updateStats();
-            saveAuditToLocalStorage(); // Auto-save on every action
+            if (silent) scheduleSave();
+            else saveAuditToLocalStorage(); // Auto-save on every action
         }
 
         function updateStats() {
@@ -815,22 +891,228 @@
         // ===================================================================
         // 11. TOAST
         // ===================================================================
+        let toastTimer = null;
         function showToast(msg = 'Action Saved', type = 'success') {
             const toast = document.getElementById('toast');
             const msgEl = document.getElementById('toast-msg');
             msgEl.textContent = msg;
             toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 2000);
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
         }
 
         // ===================================================================
-        // 12. SUBMISSION (NEW AUDIT)
+        // 12. BARCODE SCANNING (marks the scanned product's style/color as Display)
         // ===================================================================
+        let barcodeIndex = null, barcodeIndexSrc = null;
+        let scanQueue = Promise.resolve();
+        let lastCam = { code: '', t: 0 };
+        let scanSessionCount = 0;
+
+        // barcode -> inventory row, built from the currently loaded audit list
+        function getBarcodeIndex() {
+            if (barcodeIndex && barcodeIndexSrc === state.inventoryData) return barcodeIndex;
+            const m = new Map();
+            (state.inventoryData || []).forEach(r => {
+                const b = String(r.barcode ?? '').trim();
+                if (!b) return;
+                m.set(b, r);
+                if (!m.has(b.toUpperCase())) m.set(b.toUpperCase(), r);
+            });
+            barcodeIndex = m; barcodeIndexSrc = state.inventoryData;
+            return m;
+        }
+
+        function setupScanInput() {
+            els.scanInput.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                const code = e.target.value.trim();
+                e.target.value = '';
+                if (code) handleScan(code, false);
+            });
+        }
+
+        // Scans are queued so fast scanning never drops or races
+        function handleScan(raw, fromCamera) {
+            const code = String(raw || '').trim();
+            if (!code) return;
+            if (fromCamera) {
+                if (code === lastCam.code && Date.now() - lastCam.t < 1500) return;
+                lastCam = { code, t: Date.now() };
+            }
+            scanQueue = scanQueue.then(() => processScan(code)).catch(err => console.error('Scan error', err));
+        }
+
+        async function processScan(code) {
+            if (!Array.isArray(state.groupedData) || state.groupedData.length === 0) {
+                beep('err');
+                return scanNotify('err', 'Load a category first', 'Search a category or style code, then scan.');
+            }
+            try {
+                const idx = getBarcodeIndex();
+                const item = idx.get(code) || idx.get(code.toUpperCase());
+
+                if (!item) {
+                    // Not in this audit list: ask the database only to give a clearer message
+                    const { data, error } = await sbClient.from('inventory')
+                        .select('barcode,name,style_code,color').eq('barcode', code).maybeSingle();
+                    if (error) throw error;
+                    beep('err');
+                    if (!data) return scanNotify('err', 'Barcode not found', code);
+                    return scanNotify('err', `${data.style_code} • ${data.color || '-'}`, 'Not in this audit list. Not marked.');
+                }
+
+                const uid = `${item.style_code}-${item.color}`;
+                if (state.auditState[uid] === 'displayed') {
+                    beep('warn');
+                    return scanNotify('warn', `${item.style_code} • ${item.color || '-'}`, 'Already marked Display');
+                }
+
+                setAuditStatus(uid, 'displayed', true);
+                beep('ok');
+
+                const done = Object.keys(state.auditState).length, total = countTotalColors();
+                scanNotify('ok', `${item.style_code} • ${item.color || '-'}`, `Marked Display  |  ${done}/${total} done`);
+
+                if (!isCameraOn) {
+                    const row = document.getElementById(`row-${uid}`);
+                    if (row) {
+                        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                        row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+                        setTimeout(() => row.classList.remove('flash'), 1500);
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                beep('err');
+                scanNotify('err', 'Scan failed', err.message || 'Unexpected error');
+            }
+        }
+
+        function scanNotify(kind, title, sub) {
+            if (isCameraOn) return scannerShow(kind, title, sub);
+            showToast(sub ? `${title}: ${sub}` : title, kind);
+        }
+
+        // ---- beep + vibration ----
+        let audioCtx = null;
+        function unlockAudio() {
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+        }
+        function beep(kind = 'ok') {
+            try { if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 60 : (kind === 'warn' ? [40, 40, 40] : [120, 60, 120])); } catch (e) {}
+            try {
+                unlockAudio();
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type = kind === 'err' ? 'sawtooth' : 'square';
+                o.connect(g); g.connect(audioCtx.destination);
+                o.frequency.value = kind === 'ok' ? 1500 : (kind === 'warn' ? 800 : 220);
+                g.gain.value = kind === 'err' ? 0.15 : 0.12;
+                o.start(); o.stop(audioCtx.currentTime + (kind === 'ok' ? 0.09 : (kind === 'warn' ? 0.14 : 0.3)));
+            } catch (e) {}
+        }
+
+        // ---- fullscreen camera scanner ----
+        let isCameraOn = false, html5QrCode = null, torchFeature = null, torchOn = false, wakeLock = null, soTimer = null;
+
+        function scannerShow(kind, title, sub = '') {
+            const ov = document.getElementById('scanOverlay');
+            document.getElementById('soCard').className = 'so-bottom ' + kind;
+            document.getElementById('soTitle').textContent = title;
+            document.getElementById('soSub').textContent = sub;
+            if (kind === 'ok') { scanSessionCount++; document.getElementById('soCount').textContent = scanSessionCount; }
+            ov.classList.remove('flash-ok', 'flash-warn', 'flash-err'); void ov.offsetWidth;
+            ov.classList.add('flash-' + kind);
+            clearTimeout(soTimer); soTimer = setTimeout(() => ov.classList.remove('flash-ok', 'flash-warn', 'flash-err'), 350);
+        }
+
+        function onScannerKey(e) { if (e.key === 'Escape') closeScanner(); }
+
+        async function openScanner() {
+            if (!Array.isArray(state.groupedData) || state.groupedData.length === 0) {
+                return showToast('Load a category first, then scan.', 'warning');
+            }
+            if (typeof Html5Qrcode === 'undefined') return showToast('Camera scanner library failed to load.', 'error');
+            unlockAudio();
+            const ov = document.getElementById('scanOverlay');
+            scanSessionCount = 0; torchOn = false; torchFeature = null;
+            document.getElementById('soCount').textContent = '0';
+            document.getElementById('soTitle').textContent = 'Point the camera at a barcode';
+            document.getElementById('soSub').textContent = 'The product is marked Display automatically';
+            document.getElementById('soCard').className = 'so-bottom';
+            document.getElementById('soTorch').style.display = 'none';
+            document.getElementById('soTorch').classList.remove('on');
+            ov.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            document.addEventListener('keydown', onScannerKey);
+            isCameraOn = true;
+
+            const F = window.Html5QrcodeSupportedFormats;
+            const formats = F ? ['QR_CODE', 'CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF', 'CODABAR'].map(k => F[k]).filter(v => v !== undefined) : undefined;
+            const cfg = {
+                fps: 25,
+                qrbox: (vw, vh) => ({ width: Math.floor(vw * 0.88), height: Math.floor(Math.min(vh * 0.3, vw * 0.45)) }),
+                disableFlip: true
+            };
+            const onDecode = t => handleScan(t, true);
+
+            try {
+                html5QrCode = new Html5Qrcode('reader', { formatsToSupport: formats, experimentalFeatures: { useBarCodeDetectorIfSupported: true }, verbose: false });
+                try {
+                    await html5QrCode.start({ facingMode: 'environment' },
+                        { ...cfg, videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }, onDecode, () => {});
+                } catch (e1) {
+                    if (/permission|denied|NotAllowed/i.test(String(e1))) throw e1;
+                    await html5QrCode.start({ facingMode: 'environment' }, cfg, onDecode, () => {}); // retry with plain settings
+                }
+                try { await html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+                try {
+                    torchFeature = html5QrCode.getRunningTrackCameraCapabilities().torchFeature();
+                    if (torchFeature.isSupported()) document.getElementById('soTorch').style.display = 'flex';
+                } catch (e) { torchFeature = null; }
+                try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+            } catch (err) {
+                await closeScanner(true);
+                const denied = /permission|denied|NotAllowed/i.test(String(err));
+                showToast(denied ? 'Camera permission denied. Allow camera access in browser settings.' : 'Could not start camera: ' + (err.message || err), 'error');
+            }
+        }
+
+        async function closeScanner(silent) {
+            const n = scanSessionCount;
+            try { if (html5QrCode) { await html5QrCode.stop(); await html5QrCode.clear(); } } catch (err) { console.error(err); }
+            try { if (wakeLock) await wakeLock.release(); } catch (e) {}
+            wakeLock = null; torchFeature = null; torchOn = false; isCameraOn = false;
+            document.removeEventListener('keydown', onScannerKey);
+            document.getElementById('scanOverlay').style.display = 'none';
+            document.body.style.overflow = '';
+            clearTimeout(saveTimer); saveAuditToLocalStorage(); // make sure the last scans are saved
+            if (!silent && n > 0) showToast(`${n} item${n > 1 ? 's' : ''} marked Display`, 'success');
+        }
+
+        async function toggleTorch() {
+            if (!torchFeature) return;
+            try {
+                await torchFeature.apply(!torchOn);
+                torchOn = !torchOn;
+                document.getElementById('soTorch').classList.toggle('on', torchOn);
+            } catch (e) { showToast('Flashlight is not available.', 'warning'); }
+        }
+
+        // ===================================================================
+        // 13. SUBMISSION (NEW AUDIT)
+        // ===================================================================
+        const WARN_ICON = '<svg class="icon" style="color:var(--warning)" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>';
+
         function validateAndSubmit() {
             const report = generateReportData(state.groupedData, state.auditState);
             if (report.unauditedStyles.length > 0) {
                 document.getElementById('modal-msg').innerHTML =
-                    `⚠️ <strong>${report.unauditedStyles.length} items</strong> were not audited.<br><br>These will be marked as "Unaudited" in the final report.<br>Do you want to proceed?`;
+                    `${WARN_ICON} <strong>${report.unauditedStyles.length} items</strong> were not scanned or checked.<br><br>They will be marked as <strong>Missing</strong> in the final report.<br>Do you want to proceed?`;
                 els.warningModal.style.display = 'flex';
             } else {
                 submitToDB(report);
@@ -838,8 +1120,22 @@
         }
 
         function closeModal() { els.warningModal.style.display = 'none'; }
+
+        // Everything not scanned/checked becomes Missing
+        function markRemainingMissing() {
+            state.groupedData.forEach(style => {
+                Object.keys(style.colors).forEach(colorName => {
+                    const uid = `${style.code}-${colorName}`;
+                    if (!state.auditState[uid]) state.auditState[uid] = 'missing';
+                });
+            });
+            restoreAuditStateUI();
+            updateStats();
+        }
+
         function confirmSubmission() {
             closeModal();
+            markRemainingMissing();
             submitToDB(generateReportData(state.groupedData, state.auditState));
         }
 
@@ -936,7 +1232,7 @@
         }
 
         // ===================================================================
-        // 13. REPORTS VIEW — paginated + searchable
+        // 14. REPORTS VIEW — paginated + searchable
         // ===================================================================
         const REPORTS_PER_PAGE = 5;
 
@@ -1127,7 +1423,7 @@
         }
 
         // ===================================================================
-        // 14. EXPORT
+        // 15. EXPORT
         // ===================================================================
         async function exportToExcel(reportId, categoryName) {
             try {
@@ -1152,7 +1448,7 @@
         }
 
         // ===================================================================
-        // 15. DELETE
+        // 16. DELETE
         // ===================================================================
         function promptDelete(reportId) {
             state.reportToDelete = reportId;
@@ -1186,7 +1482,7 @@
         }
 
         // ===================================================================
-        // 16. EDIT REPORT
+        // 17. EDIT REPORT
         // ===================================================================
         async function openEditView(reportId, categoryName) {
             editState.reportId = reportId;
@@ -1282,7 +1578,7 @@
 
                 const dateStr = new Date(reportMeta.created_at).toLocaleString();
                 els.editHeaderInfo.innerHTML = `
-                    <strong>Editing:</strong> ${reportMeta.category_name} &nbsp;|&nbsp; 
+                    <strong>Editing:</strong> ${reportMeta.category_name} &nbsp;|&nbsp;
                     Originally submitted: ${dateStr} &nbsp;|&nbsp;
                     ${reportMeta.total_styles} styles, ${reportMeta.total_qty} pcs
                     <br><span style="font-size:0.8rem; opacity:0.8;">Review your previous responses below and make any changes, then click <strong>Update Report</strong>.</span>`;
@@ -1403,7 +1699,7 @@
             const report = generateReportData(editState.groupedData, editState.auditState);
             if (report.unauditedStyles.length > 0) {
                 document.getElementById('edit-modal-msg').innerHTML =
-                    `⚠️ <strong>${report.unauditedStyles.length} items</strong> were not audited.<br><br>These will be marked as "Unaudited". Do you want to proceed?`;
+                    `${WARN_ICON} <strong>${report.unauditedStyles.length} items</strong> were not audited.<br><br>These will be marked as "Unaudited". Do you want to proceed?`;
                 els.editWarningModal.style.display = 'flex';
             } else {
                 confirmUpdateReport();
