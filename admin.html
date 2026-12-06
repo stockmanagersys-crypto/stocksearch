@@ -1,41 +1,93 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="bn">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Authority – Inventory Auto Sync</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Authority - Inventory Balance Sync</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--blue:#2563eb;--navy:#172554;--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--green:#059669;--red:#dc2626;--amber:#d97706}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}button,input{font:inherit}button{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:#fff;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#e8eef8;color:#1e293b}.success{background:var(--green)}.danger{background:var(--red)}
-.hidden{display:none!important}.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}.login-card{background:#fff;padding:30px;border:1px solid var(--line);border-radius:18px;box-shadow:0 15px 45px #0f172a12;width:min(420px,100%)}.login-card h1{margin:0 0 4px;font-size:24px}.login-card p{color:var(--muted);margin:0 0 22px}.field{display:grid;gap:6px;margin:14px 0}.field label{font-weight:650}.field input,.search{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:white;outline:none}.field input:focus,.search:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}.login-card button{width:100%;margin-top:8px}.error{color:var(--red);margin-top:12px;white-space:pre-wrap}
-.shell{display:grid;grid-template-columns:235px 1fr;min-height:100vh}.sidebar{background:#172033;color:#e5e7eb;padding:22px 16px;display:flex;flex-direction:column}.brand{font-size:19px;font-weight:800;margin:0 0 28px}.nav{padding:11px 12px;border-radius:9px;background:#ffffff12;color:#fff}.side-foot{margin-top:auto;color:#aab5c6;font-size:12px;overflow-wrap:anywhere}.side-foot button{margin-top:12px;width:100%}.main{padding:28px;min-width:0}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}.top h1{font-size:24px;margin:0}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #0f172a08;margin-bottom:16px}.card h2{font-size:16px;margin:0 0 12px}.actions{display:flex;gap:9px;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:14px}.stat small{color:var(--muted);display:block}.stat strong{font-size:22px;display:block;margin-top:3px}.outlets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.outlet{border:1px solid var(--line);border-radius:11px;padding:12px}.outlet-head{display:flex;justify-content:space-between;gap:8px;font-weight:700}.outlet-status{font-size:12px;color:var(--muted);margin-top:4px}.bar{height:9px;background:#e9eef5;border-radius:20px;overflow:hidden;margin-top:10px}.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#10b981);transition:width .15s}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar .search{flex:1;min-width:220px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}table{width:100%;border-collapse:collapse;white-space:nowrap;background:white}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #edf1f6}th{background:#f8fafc;color:#475569;font-size:12px;position:sticky;top:0}td.num{text-align:right;font-variant-numeric:tabular-nums}.status{padding:11px 13px;border-radius:9px;background:#eff6ff;color:#1d4ed8;margin-top:12px;white-space:pre-wrap}.status.err{background:#fef2f2;color:#b91c1c}.status.ok{background:#ecfdf5;color:#047857}.small{font-size:12px;color:var(--muted)}.pill{font-size:11px;background:#eff6ff;color:#1d4ed8;border-radius:30px;padding:3px 8px}.empty{text-align:center;color:var(--muted);padding:30px}
-@media(max-width:850px){.shell{grid-template-columns:1fr}.sidebar{padding:13px 16px;flex-direction:row;align-items:center;gap:12px}.brand{margin:0}.nav{display:none}.side-foot{margin-left:auto;display:flex;align-items:center;gap:8px}.side-foot button{margin:0;width:auto}.main{padding:16px}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.outlets{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.main{padding:12px}.card{padding:14px}}
+:root{--primary:#3b82f6;--primary-dark:#2563eb;--danger:#ef4444;--success:#10b981;--bg-body:#f3f4f6;--bg-card:#fff;--text-main:#1f2937;--text-muted:#6b7280;--border:#e5e7eb;--shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);--radius:8px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{background:var(--bg-body);color:var(--text-main);min-height:100vh;padding:24px}
+.hidden{display:none!important}
+.btn{padding:10px 20px;border:none;border-radius:var(--radius);cursor:pointer;font-weight:600;transition:opacity .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:.9rem}
+.btn:hover{opacity:.9}.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text-main)}
+.w-full{width:100%}.mt-4{margin-top:1rem}
+#auth-screen{position:fixed;inset:0;background:var(--bg-body);z-index:5000;display:flex;justify-content:center;align-items:center;padding:16px}
+.login-card{background:#fff;padding:40px;border-radius:var(--radius);box-shadow:var(--shadow);width:100%;max-width:400px;text-align:center}
+.login-card h2{margin-bottom:20px;color:var(--primary)}
+.form-group{margin-bottom:15px;text-align:left}
+.form-group label{display:block;margin-bottom:5px;font-size:.9rem;color:var(--text-muted)}
+.form-input{width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius);font-size:1rem}
+.wrap{max-width:1000px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.top h1{font-size:1.5rem}.top small{color:var(--text-muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.card{background:var(--bg-card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.card h3{margin-bottom:14px;font-size:1.05rem;border-bottom:1px solid var(--border);padding-bottom:10px}
+.bar{height:16px;background:#e5e7eb;border-radius:999px;overflow:hidden}
+.bar>div{height:100%;width:0;background:var(--primary);transition:width .25s ease}
+.bar.done>div{background:var(--success)}.bar.fail>div{background:var(--danger)}
+.pinfo{display:flex;justify-content:space-between;margin-top:8px;font-size:.88rem;color:var(--text-muted);gap:10px}
+.pinfo strong{color:var(--text-main)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#f5f7fc;border-radius:var(--radius);padding:10px 14px}
+.stat small{display:block;color:var(--text-muted);font-size:.78rem}.stat strong{font-size:1.2rem}
+.msg{margin-top:12px;padding:10px;border-radius:var(--radius);font-size:.88rem;line-height:1.5}
+.msg.ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
+.msg.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.msg.info{background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1}
+.spinner{border:3px solid rgba(255,255,255,.3);border-radius:50%;border-top:3px solid #fff;width:16px;height:16px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){body{padding:14px}.login-card{padding:26px}}
 </style>
 </head>
 <body>
-<section id="loginScreen" class="login-wrap"><div class="login-card">
-  <h1>⚡ Authority Manager</h1><p>Carton Locator account দিয়ে sign in করুন</p>
-  <form id="loginForm">
-    <div class="field"><label for="username">Carton Locator Username</label><input id="username" autocomplete="username" required placeholder="Username"></div>
-    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Password"></div>
-    <button id="loginBtn" type="submit">Login</button>
-  </form><div id="loginError" class="error"></div>
-  <div class="small">এই পেজে password সংরক্ষণ করা হয় না। Login Firebase Authentication দিয়ে যাচাই হয়।</div>
-</div></section>
 
-<div id="app" class="shell hidden">
-  <aside class="sidebar"><div class="brand">⚡ Authority</div><div class="nav">Inventory Auto Sync</div><div class="side-foot"><div id="userInfo">Signed in</div><button id="logoutBtn" class="secondary">Logout</button></div></aside>
-  <main class="main">
-    <header class="top"><div><h1>Inventory Manager</h1><div class="muted">Carton Locator → Supabase · Direct RPC sync (no Edge Function)</div></div><div class="actions"><button id="loadBtn">Load / Refresh All Outlets</button><button id="reloadBtn" class="secondary">Reload Inventory</button></div></header>
-    <section class="stats">
-      <div class="stat"><small>Inventory Products</small><strong id="productCount">—</strong></div>
-      <div class="stat"><small>Source Barcodes</small><strong id="sourceCount">—</strong></div>
-      <div class="stat"><small>Outlets Detected</small><strong id="outletCount">—</strong></div>
-      <div class="stat"><small>Last Sync</small><strong id="lastSync" style="font-size:14px">Not synced</strong></div>
-    </section>
-    <section class="card"><h2>Outlet Sync Progress</h2><div class="small">প্রতিটি outlet আলাদাভাবে sync হবে। কোনো outlet-এর জন্য 100% না হওয়া পর্যন্ত সেটি complete হবে না।</div><div id="outletProgress" class="outlets" style="margin-top:14px"><div class="empty">Login করার পর Load / Refresh চাপুন।</div></div><div id="mainStatus" class="status">Ready. Login করে stock load করুন।</div></section>
-    <section class="card"><div class="toolbar"><h2 style="margin:0">Inventory Records</h2><input id="searchInput" class="search" type="search" placeholder="Search barcode, name, style, colour..."/><button id="exportBtn" class="success">Export CSV</button></div><div class="small" id="tableMeta" style="margin-top:8px">Inventory এখনো load হয়নি।</div><div class="table-wrap"><table><thead><tr><th>Barcode</th><th>Name</th><th>Style Code</th><th>Color</th><th>Size</th><th>Balance</th><th>MRP</th><th>Last Sync</th></tr></thead><tbody id="inventoryBody"><tr><td colspan="8" class="empty">No data loaded</td></tr></tbody></table></div></section>
-    <div class="small">Sync শুধুমাত্র Load / Refresh চাপলে চলবে। Browser বন্ধ থাকলে background sync হবে না। প্রথমবার Supabase SQL-এ আপনার Firebase UID অনুমোদন করতে হবে।</div>
-  </main>
+<div id="auth-screen">
+  <div class="login-card">
+    <h2>Authority Manager</h2>
+    <p style="margin-bottom:20px;color:var(--text-muted)">Username ও Password দিয়ে Login করুন।</p>
+    <form id="login-form">
+      <div class="form-group"><label>Username</label><input type="text" id="username" class="form-input" required autocomplete="username" placeholder="username"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="password" class="form-input" required autocomplete="current-password" placeholder="••••••••"></div>
+      <button type="submit" class="btn btn-primary w-full" id="login-btn"><span>Sign In</span></button>
+    </form>
+    <p id="auth-error" class="hidden mt-4" style="color:var(--danger);font-size:.9rem"></p>
+  </div>
+</div>
+
+<div id="app" class="wrap hidden">
+  <div class="top">
+    <div><h1>⚡ Inventory Balance Sync</h1><small id="user-info"></small></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="sync-btn" disabled>Sync Now</button>
+      <button class="btn btn-outline" id="logout-btn">Logout</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <h3>Sync Progress</h3>
+    <div class="bar" id="bar"><div id="bar-fill"></div></div>
+    <div class="pinfo"><span id="stage">অপেক্ষা করছি...</span><strong id="pct">0%</strong></div>
+    <div id="result" class="msg info">Login করার পর সব Outlet-এর stock নিজে থেকেই load হয়ে Supabase inventory-র balance update হবে। Page Refresh করলেও নতুন data আবার sync হবে।</div>
+  </section>
+
+  <section class="card">
+    <h3>Summary</h3>
+    <div class="grid">
+      <div class="stat"><small>Firebase Barcode (stock আছে)</small><strong id="s-fb">0</strong></div>
+      <div class="stat"><small>Inventory-তে Updated</small><strong id="s-upd">0</strong></div>
+      <div class="stat"><small>Inventory-তে নেই (skip)</small><strong id="s-miss">0</strong></div>
+      <div class="stat"><small>Stock নেই → 0 করা হয়েছে</small><strong id="s-zero">0</strong></div>
+      <div class="stat"><small>Stock timestamp</small><strong id="s-ts" style="font-size:.9rem">-</strong></div>
+      <div class="stat"><small>Last Sync</small><strong id="s-last" style="font-size:.9rem">-</strong></div>
+    </div>
+    <h3 style="margin-top:20px">Outlet Total Balance</h3>
+    <div class="grid" id="outlet-grid"></div>
+  </section>
 </div>
 
 <script type="module">
@@ -43,7 +95,8 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.17
 import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
 import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-database.js";
 
-const FIREBASE_CONFIG = {
+/* ---------- CONFIG ---------- */
+const firebaseConfig = {
   apiKey: "AIzaSyAz4jBqVT1tOYcVtoxx4ISlL6vAbMmlDio",
   authDomain: "blucheez-bin-cloding.firebaseapp.com",
   databaseURL: "https://blucheez-bin-cloding-default-rtdb.firebaseio.com",
@@ -53,183 +106,186 @@ const FIREBASE_CONFIG = {
   appId: "1:54103377159:web:ecef5ba1856428f1df71a2"
 };
 const SUPABASE_URL = "https://vrsdpyodfejjuihutgag.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZyc2RweW9kZmVqanVpaHV0Z2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3MDU1MjAsImV4cCI6MjA4MzI4MTUyMH0.lHEpLJDfeHBRWElnW11wggWr59yXSgRAff3n1ZFTeDE";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZyc2RweW9kZmVqanVpaHV0Z2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3MDU1MjAsImV4cCI6MjA4MzI4MTUyMH0.lHEpLJDfeHBRWElnW11wggWr59yXSgRAff3n1ZFTeDE";
 const ROOM = "warehouse-main";
-const BATCH_SIZE = 500;
-const firebaseApp = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
-const auth = getAuth(firebaseApp);
-const db = getDatabase(firebaseApp);
-let currentUser = null, sourceRows = [], inventoryRows = [], outlets = [], busy = false;
+const CHUNK = 1000;
+// fb = Firebase outlet key, k = RPC field name
+const OUTLETS = [
+  {fb:"pmc",k:"pmc",label:"PMC"},
+  {fb:"banani",k:"banani",label:"Banani"},
+  {fb:"jamuna future park",k:"jfp",label:"Jamuna Future Park"},
+  {fb:"dhanmondi",k:"dhanmondi",label:"Dhanmondi"},
+  {fb:"chattogram",k:"chattogram",label:"Chattogram"},
+  {fb:"wari",k:"wari",label:"Wari"},
+  {fb:"khulna",k:"khulna",label:"Khulna"},
+  {fb:"tangail",k:"tangail",label:"Tangail"}
+];
+
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:false, autoRefreshToken:false } });
+
 const $ = id => document.getElementById(id);
-const number = v => { const n = Number(v); return Number.isFinite(n) ? Math.trunc(n) : 0; };
-const clean = v => v == null ? "" : String(v).trim();
-const outletLabel = key => ({pmc:"PMC",banani:"Banani",jamuna_future_park:"Jamuna Future Park",dhanmondi:"Dhanmondi",chattogram:"Chattogram",wari:"Wari",khulna:"Khulna",tangail:"Tangail",bin:"BIN"}[key] || key.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase()));
-const outletCode = key => clean(key).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);
-function setStatus(msg, type="") { $("mainStatus").textContent = msg; $("mainStatus").className = "status" + (type ? " "+type : ""); }
-function usernameToEmail(username) { return username.trim().toLowerCase().replace(/[^a-z0-9_.-]/g,"") + "@cartonlocator.local"; }
-async function supabaseRpc(functionName, payload={}) {
-  if (!auth.currentUser) throw new Error("Carton Locator login session পাওয়া যায়নি। আবার login করুন।");
-  const token = await auth.currentUser.getIdToken();
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${functionName}`, {
-    method:"POST",
-    headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":`Bearer ${token}`},
-    body:JSON.stringify(payload)
-  });
-  const result = await response.json().catch(()=>({message:"Invalid Supabase response"}));
-  if (!response.ok) throw new Error(result.message || result.error || `Supabase RPC error ${response.status}`);
-  return result;
+const num = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n) : 0; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let busy = false;
+
+/* ---------- UI helpers ---------- */
+function setProgress(pct, text){
+  pct = Math.max(0, Math.min(100, pct));
+  $("bar-fill").style.width = pct + "%";
+  $("pct").textContent = Math.round(pct) + "%";
+  if(text) $("stage").textContent = text;
 }
-async function supabaseSelectInventory(offset=0, limit=500) {
-  if (!auth.currentUser) throw new Error("Carton Locator login session পাওয়া যায়নি। আবার login করুন।");
-  const token = await auth.currentUser.getIdToken();
-  const url = new URL(`${SUPABASE_URL}/rest/v1/inventory`);
-  url.searchParams.set("select", "*");
-  url.searchParams.set("order", "barcode.asc");
-  url.searchParams.set("limit", String(limit));
-  url.searchParams.set("offset", String(offset));
-  const response = await fetch(url, {
-    headers:{"apikey":SUPABASE_ANON_KEY,"Authorization":`Bearer ${token}`}
-  });
-  const result = await response.json().catch(()=>({message:"Invalid Supabase response"}));
-  if (!response.ok) throw new Error(result.message || result.error || `Supabase read error ${response.status}`);
-  return Array.isArray(result) ? result : [];
+function setBar(state){ $("bar").className = "bar" + (state ? " " + state : ""); }
+function setResult(type, text){ $("result").className = "msg " + type; $("result").textContent = text; }
+function renderOutletTotals(totals){
+  $("outlet-grid").innerHTML = OUTLETS.map(o =>
+    `<div class="stat"><small>${o.label}</small><strong>${(totals[o.k]||0).toLocaleString()}</strong></div>`).join("");
 }
-async function decodeStock(raw, encoding) {
-  if (encoding === "gzip") {
-    if (typeof DecompressionStream !== "function") throw new Error("এই browser GZIP decode support করে না। Chrome update করুন।");
-    const binary = atob(raw), bytes = new Uint8Array(binary.length);
-    for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+renderOutletTotals({});
+
+/* ---------- Firebase stock decode ---------- */
+async function decodeStock(raw, enc){
+  if(enc === "gzip"){
+    if(typeof DecompressionStream !== "function") throw new Error("এই Browser-এ GZIP decode support নেই। Chrome update করুন।");
+    const bin = atob(raw), bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
     return JSON.parse(await new Response(stream).text());
   }
   return JSON.parse(raw);
 }
-function normalizeSource(data) {
-  const entries = Array.isArray(data) ? data : Object.entries(data || {});
-  const rows=[];
-  for (const entry of entries) {
-    if (!Array.isArray(entry) || entry.length < 2) continue;
-    const barcode=clean(entry[0]), product=entry[1] || {};
-    if (!barcode) continue;
-    const q=product.q && typeof product.q === "object" ? product.q : {};
-    rows.push({barcode, meta:product.meta || {}, quantities:q});
+function normalize(data){
+  const entries = Array.isArray(data) ? data : (data && typeof data === "object" ? Object.entries(data) : null);
+  if(!entries) throw new Error("Stock JSON format সঠিক নয়।");
+  const rows = [];
+  for(const entry of entries){
+    if(!Array.isArray(entry) || entry.length < 2) continue;
+    const barcode = entry[0] == null ? "" : String(entry[0]).trim();
+    if(!barcode) continue;
+    const q = entry[1]?.q || {};
+    const row = { barcode };
+    let any = false;
+    for(const o of OUTLETS){ const v = num(q[o.fb]); row[o.k] = v; if(v > 0) any = true; }
+    if(any) rows.push(row);
   }
   return rows;
 }
-function discoverOutlets(rows) {
-  const keys = new Set();
-  for (const row of rows) Object.keys(row.quantities || {}).forEach(k=>keys.add(k));
-  return [...keys].map(key=>({sourceKey:key,code:outletCode(key),label:outletLabel(outletCode(key))})).filter(x=>x.code).sort((a,b)=>a.label.localeCompare(b.label));
-}
-function renderOutletCards() {
-  $("outletProgress").innerHTML = outlets.map(o=>`<div class="outlet" id="outlet-${o.code}"><div class="outlet-head"><span>${escapeHtml(o.label)}</span><span class="pill" id="pill-${o.code}">Waiting</span></div><div class="outlet-status" id="status-${o.code}">Not started</div><div class="bar"><i id="bar-${o.code}"></i></div></div>`).join("");
-  $("outletCount").textContent=outlets.length.toLocaleString();
-}
-function escapeHtml(s) { return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function updateProgress(outlet, pct, message, state="") {
-  const bar=$("bar-"+outlet.code), status=$("status-"+outlet.code), pill=$("pill-"+outlet.code);
-  if(bar) bar.style.width=`${Math.max(0,Math.min(100,pct))}%`;
-  if(status) status.textContent=message;
-  if(pill){pill.textContent=state || `${Math.round(pct)}%`;pill.style.background=state==="Done"?"#dcfce7":"#eff6ff";pill.style.color=state==="Done"?"#166534":"#1d4ed8";}
-}
-async function fetchSourceStock() {
-  const base=`cartonLocator/rooms/${ROOM}/`;
-  const [metaSnap,dataSnap]=await Promise.all([get(ref(db,base+"srMeta/stock")),get(ref(db,base+"srData/stock"))]);
-  const meta=metaSnap.val(), raw=dataSnap.val();
-  if(!meta || typeof raw!=="string") throw new Error("Firebase-এ srMeta/stock বা srData/stock পাওয়া যায়নি।");
-  const parsed=await decodeStock(raw,meta.enc || "json");
-  return {rows:normalizeSource(parsed),timestamp:meta.ts || null};
-}
-async function syncOutlet(outlet) {
-  const rows=sourceRows.map(r=>({barcode:r.barcode,balance:number(r.quantities?.[outlet.sourceKey])}));
-  const total=rows.length;
-  if(!total){updateProgress(outlet,100,"No barcode rows","Done");return 0;}
-  const syncId=crypto.randomUUID();
-  let sent=0;
-  for(let i=0;i<total;i+=BATCH_SIZE){
-    const chunk=rows.slice(i,i+BATCH_SIZE);
-    await supabaseRpc("sync_inventory_outlet_balances",{
-      p_outlet_code:outlet.code,p_sync_id:syncId,p_rows:chunk
-    });
-    sent += chunk.length;
-    updateProgress(outlet,sent/total*100,`${sent.toLocaleString()} / ${total.toLocaleString()} barcodes sent`);
+
+/* ---------- Supabase RPC with retry ---------- */
+async function rpc(name, args){
+  let lastErr;
+  for(let attempt=1; attempt<=3; attempt++){
+    const { data, error } = await sb.rpc(name, args);
+    if(!error) return data;
+    lastErr = error;
+    await sleep(600 * attempt);
   }
-  const finished=await supabaseRpc("finish_inventory_outlet_sync",{
-    p_outlet_code:outlet.code,p_sync_id:syncId
-  });
-  updateProgress(outlet,100,`${total.toLocaleString()} barcodes processed · ${Number(finished?.updated_inventory||0).toLocaleString()} inventory balances recalculated`,"Done");
-  return Number(finished?.updated_inventory || 0);
+  throw new Error(`${name}: ${lastErr.message || lastErr}`);
 }
-async function loadAllOutlets() {
-  if(busy)return;
-  if(!currentUser) throw new Error("প্রথমে Carton Locator login করুন।");
-  busy=true;$("loadBtn").disabled=true;$("reloadBtn").disabled=true;
-  try {
-    setStatus("Firebase থেকে latest stock fetch হচ্ছে...");
-    const result=await fetchSourceStock();
-    sourceRows=result.rows;
-    if(!sourceRows.length) throw new Error("Stock payload থেকে barcode পাওয়া যায়নি।");
-    outlets=discoverOutlets(sourceRows);
-    if(!outlets.length) throw new Error("Stock data-তে outlet quantity keys পাওয়া যায়নি।");
-    $("sourceCount").textContent=sourceRows.length.toLocaleString();renderOutletCards();
-    let updatedTotal=0;
-    for(let i=0;i<outlets.length;i++){
-      const outlet=outlets[i];
-      updateProgress(outlet,0,"Sync starting...");
-      setStatus(`${outlet.label} sync হচ্ছে (${i+1}/${outlets.length})...`);
-      updatedTotal += await syncOutlet(outlet);
+
+/* ---------- MAIN SYNC ---------- */
+async function runSync(){
+  if(!auth.currentUser) return;
+  if(busy) return;
+  busy = true;
+  $("sync-btn").disabled = true;
+  setBar(""); setProgress(2, "Firebase-এ connect হচ্ছে...");
+  setResult("info", "Sync চলছে... Page বন্ধ করবেন না।");
+  try{
+    // 1) Firebase fetch
+    const base = `cartonLocator/rooms/${ROOM}/`;
+    setProgress(5, "Firebase থেকে সব Outlet-এর Stock আনা হচ্ছে...");
+    const [metaSnap, dataSnap] = await Promise.all([ get(ref(db, base + "srMeta/stock")), get(ref(db, base + "srData/stock")) ]);
+    const meta = metaSnap.val(), raw = dataSnap.val();
+    if(!meta || typeof raw !== "string") throw new Error("Cloud-এ Stock Data পাওয়া যায়নি।");
+    setProgress(30, "Stock data decode করা হচ্ছে...");
+    const parsed = await decodeStock(raw, meta.enc || "json");
+    setProgress(40, "Barcode অনুযায়ী Outlet balance সাজানো হচ্ছে...");
+    const rows = normalize(parsed);
+    if(!rows.length) throw new Error("Stock খালি পাওয়া গেছে, তাই নিরাপত্তার জন্য Sync বাতিল করা হয়েছে (inventory 0 করা হয়নি)।");
+
+    const totals = {};
+    OUTLETS.forEach(o => totals[o.k] = rows.reduce((s,r) => s + r[o.k], 0));
+    renderOutletTotals(totals);
+    $("s-fb").textContent = rows.length.toLocaleString();
+    $("s-ts").textContent = meta.ts ? new Date(meta.ts).toLocaleString() : "Unknown";
+
+    // 2) Supabase update in chunks (only balance columns of existing barcodes)
+    const batch = new Date().toISOString();
+    let updated = 0, done = 0;
+    for(let i=0; i<rows.length; i+=CHUNK){
+      const chunk = rows.slice(i, i+CHUNK);
+      const n = await rpc("sync_outlet_balances", { p_rows: chunk, p_batch: batch });
+      updated += Number(n) || 0;
+      done += chunk.length;
+      setProgress(40 + (done/rows.length)*52, `Supabase update হচ্ছে... ${done.toLocaleString()} / ${rows.length.toLocaleString()} barcode`);
+      $("s-upd").textContent = updated.toLocaleString();
     }
-    $("lastSync").textContent=new Date().toLocaleString();
-    setStatus(`সব ${outlets.length}টি outlet sync complete. ${sourceRows.length.toLocaleString()} source barcodes processed per outlet. Matched inventory rows updated: ${updatedTotal.toLocaleString()}.`,"ok");
-    await loadInventory();
-  } catch(e) { console.error(e);setStatus(e.message || String(e),"err"); }
-  finally {busy=false;$("loadBtn").disabled=false;$("reloadBtn").disabled=false;}
+
+    // 3) Stock নেই এমন inventory row গুলো 0 করা
+    setProgress(94, "Stock নেই এমন barcode গুলো 0 করা হচ্ছে...");
+    const zeroed = await rpc("finalize_outlet_sync", { p_batch: batch });
+
+    const missing = rows.length - updated;
+    $("s-miss").textContent = missing.toLocaleString();
+    $("s-zero").textContent = (Number(zeroed) || 0).toLocaleString();
+    $("s-last").textContent = new Date().toLocaleString();
+    setProgress(100, "Sync সম্পন্ন ✅");
+    setBar("done");
+    setResult("ok", `Sync সফল: ${updated.toLocaleString()}টি barcode-এর balance update হয়েছে।` + (missing > 0 ? ` ${missing.toLocaleString()}টি barcode inventory table-এ নেই বলে skip হয়েছে।` : ""));
+  }catch(e){
+    console.error(e);
+    setBar("fail");
+    let msg = e?.message || String(e);
+    if(e?.code === "PERMISSION_DENIED" || /permission_denied|permission denied/i.test(msg)) msg = "Firebase Permission Denied: এই User-এর stock Read Permission নেই।";
+    setProgress(parseFloat($("bar-fill").style.width) || 0, "Sync ব্যর্থ ❌");
+    setResult("err", "Error: " + msg);
+  }finally{
+    busy = false;
+    $("sync-btn").disabled = !auth.currentUser;
+  }
 }
-async function loadInventory() {
-  const all=[]; let offset=0, page=[];
-  do {
-    page=await supabaseSelectInventory(offset,500);
-    all.push(...page);
-    offset+=page.length;
-  } while(page.length===500);
-  inventoryRows=all;$("productCount").textContent=all.length.toLocaleString();renderInventory();
-}
-function renderInventory() {
-  const q=$("searchInput").value.trim().toLowerCase();
-  const rows=q?inventoryRows.filter(r=>[r.barcode,r.name,r.style_code,r.color,r.size].some(v=>clean(v).toLowerCase().includes(q))):inventoryRows;
-  $("tableMeta").textContent=`Showing ${rows.length.toLocaleString()} of ${inventoryRows.length.toLocaleString()} inventory records`;
-  const body=$("inventoryBody");
-  if(!rows.length){body.innerHTML='<tr><td colspan="8" class="empty">No matching inventory records</td></tr>';return;}
-  body.innerHTML=rows.slice(0,1000).map(r=>`<tr><td>${escapeHtml(r.barcode)}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.style_code)}</td><td>${escapeHtml(r.color||"")}</td><td>${escapeHtml(r.size||"")}</td><td class="num"><b>${number(r.balance).toLocaleString()}</b></td><td class="num">${r.mrp==null?"":escapeHtml(r.mrp)}</td><td>${r.stock_synced_at?new Date(r.stock_synced_at).toLocaleString():"—"}</td></tr>`).join("");
-  if(rows.length>1000) $("tableMeta").textContent += " · first 1,000 displayed; export includes all loaded records";
-}
-function exportCSV() {
-  if(!inventoryRows.length){setStatus("Export করার মতো inventory data নেই।","err");return;}
-  const cols=["barcode","name","style_code","color","size","rcv_qty","trans_qty","sale_qty","conv_in","conv_out","adj_qty","balance","mrp","image_url","stock_synced_at"];
-  const quote=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const csv=[cols.join(","),...inventoryRows.map(r=>cols.map(c=>quote(r[c])).join(","))].join("\r\n");
-  const a=document.createElement("a"),url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download=`inventory_${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);
-}
-$("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();$("loginError").textContent="";$("loginBtn").disabled=true;$("loginBtn").textContent="Signing in...";
-  try {
-    const email=usernameToEmail($("username").value);
-    await setPersistence(auth,browserLocalPersistence);
-    await signInWithEmailAndPassword(auth,email,$("password").value);
-    $("password").value="";
-  } catch(err){console.error(err);$("loginError").textContent=`Login failed: ${err.code || err.message}`;}
-  finally{$("loginBtn").disabled=false;$("loginBtn").textContent="Login";}
+
+/* ---------- AUTH ---------- */
+$("login-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const username = $("username").value.trim().toLowerCase();
+  const password = $("password").value;
+  if(!username || !password) return;
+  const btn = $("login-btn"), original = btn.innerHTML;
+  btn.innerHTML = '<div class="spinner"></div> Signing In...'; btn.disabled = true;
+  $("auth-error").classList.add("hidden");
+  try{
+    const email = username.replace(/[^a-z0-9_.-]/g, "") + "@cartonlocator.local";
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithEmailAndPassword(auth, email, password);
+    $("password").value = "";
+  }catch(err){
+    console.error(err);
+    $("auth-error").textContent = "Login failed: " + (err.code || err.message);
+    $("auth-error").classList.remove("hidden");
+  }finally{
+    btn.innerHTML = original; btn.disabled = false;
+  }
 });
-$("loadBtn").addEventListener("click",loadAllOutlets);
-$("reloadBtn").addEventListener("click",async()=>{try{await loadInventory();setStatus("Supabase inventory reload complete.","ok");}catch(e){setStatus(e.message,"err");}});
-$("searchInput").addEventListener("input",renderInventory);
-$("exportBtn").addEventListener("click",exportCSV);
-$("logoutBtn").addEventListener("click",async()=>{await signOut(auth);sourceRows=[];inventoryRows=[];outlets=[];});
-onAuthStateChanged(auth,user=>{
-  currentUser=user;
-  $("loginScreen").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);
-  if(user){$("userInfo").textContent=`${user.email || "Firebase user"} · UID: ${user.uid}`;loadInventory().catch(e=>setStatus(`Inventory load failed: ${e.message}`,"err"));}
-  else {$("userInfo").textContent="Signed out";$("inventoryBody").innerHTML='<tr><td colspan="8" class="empty">Please login</td></tr>';$("productCount").textContent="—";}
+$("logout-btn").addEventListener("click", async () => { await signOut(auth); });
+$("sync-btn").addEventListener("click", runSync);
+
+onAuthStateChanged(auth, user => {
+  $("auth-screen").classList.toggle("hidden", !!user);
+  $("app").classList.toggle("hidden", !user);
+  if(user){
+    $("user-info").textContent = "Logged in: " + (user.email || user.uid);
+    $("sync-btn").disabled = false;
+    runSync(); // login বা page refresh হলেই নতুন data sync হবে
+  }else{
+    $("sync-btn").disabled = true;
+    setProgress(0, "অপেক্ষা করছি..."); setBar("");
+  }
 });
 </script>
-</body></html>
+</body>
+</html>
