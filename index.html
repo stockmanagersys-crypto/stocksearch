@@ -242,6 +242,7 @@
     <div class="nav-section">
         <div class="nav-group-title">Main</div>
         <a href="index.html" class="active" onclick="toggleSidebar()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>Search Stock</a>
+        <a href="#" onclick="switchMode('global');return false;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>Global Stock</a>
         <a href="Audit.html" onclick="toggleSidebar()"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Inventory Audit</a>
         <a href="dis.html" onclick="toggleSidebar()"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>Discontinued</a>
         <div class="nav-group-title" style="margin-top:1rem">Operations</div>
@@ -335,6 +336,7 @@
             <div class="tabs">
                 <div class="tab active" onclick="switchMode('barcode')" id="tab-barcode">Barcode</div>
                 <div class="tab" onclick="switchMode('style')" id="tab-style">Style Code</div>
+                <div class="tab" onclick="switchMode('global')" id="tab-global">Global Stock</div>
             </div>
             <div class="action-bar">
                 <div class="input-group">
@@ -532,8 +534,8 @@ function setupSearchInput() {
             hideSearchStatus();
         }
 
-        // Real-time search only in style mode
-        if (currentMode !== 'style') return;
+        // Real-time search only in style / global mode
+        if (currentMode !== 'style' && currentMode !== 'global') return;
 
         // Cancel previous debounce
         if (rtDebounceTimer) clearTimeout(rtDebounceTimer);
@@ -673,6 +675,7 @@ function switchMode(mode, silent) {
     document.getElementById('rtIndicator').classList.remove('active');
     document.getElementById('tab-barcode').classList.toggle('active', mode === 'barcode');
     document.getElementById('tab-style').classList.toggle('active', mode === 'style');
+    document.getElementById('tab-global').classList.toggle('active', mode === 'global');
     var inp = document.getElementById('searchInput');
     var scanBtn = document.getElementById('scanBtn');
     var fileBtn = document.getElementById('fileScanBtn');
@@ -680,12 +683,14 @@ function switchMode(mode, silent) {
     if (mode === 'barcode') {
         inp.placeholder = "Enter Barcode or Scan...";
         scanBtn.style.display = 'flex'; fileBtn.style.display = 'flex';
-        filterSection.style.display = 'none';
+    } else if (mode === 'global') {
+        inp.placeholder = "Barcode or Style Code (all outlets)...";
+        scanBtn.style.display = 'flex'; fileBtn.style.display = 'flex';
     } else {
         inp.placeholder = "Type style code, segment, or keyword...";
         scanBtn.style.display = 'none'; fileBtn.style.display = 'none';
-        filterSection.style.display = 'none';
     }
+    filterSection.style.display = 'none';
     document.getElementById('resultsArea').innerHTML = '';
     if (!silent) { inp.value = ''; document.getElementById('inputClearBtn').classList.remove('visible'); inp.focus(); }
     saveState();
@@ -1479,6 +1484,11 @@ async function performSearch() {
             return;
         }
 
+        if (currentMode === 'global') {
+            await searchGlobal(query);
+            return;
+        }
+
         /* ── STYLE CODE SEARCH ─────────────────────────────────── */
         var tokens = tokeniseQuery(query);
 
@@ -1556,6 +1566,9 @@ function handleZeroStockToggle() {
         filteredStyleData = filterZeroStock(scoreAndFilter(originalStyleData, query, tokens));
         displayCount = PAGE_SIZE;
         renderTable(filteredStyleData);
+    } else if (currentMode === 'global') {
+        displayCount = PAGE_SIZE;
+        renderGlobal();
     } else if (currentMode === 'barcode') {
         displayCount = PAGE_SIZE;
         renderResults(lastBarcodeData);
@@ -1861,6 +1874,117 @@ function clearFilters() {
     document.getElementById('filter-size').value = 'all';
     applyFilters();
 }
+
+/* ===========================================================
+   GLOBAL STOCK (all outlets)
+   =========================================================== */
+var OUTLET_COLS = [
+    {col:'bal_pmc', label:'PMC'}, {col:'bal_banani', label:'Banani'},
+    {col:'bal_jfp', label:'JFP'}, {col:'bal_dhanmondi', label:'Dhanmondi'},
+    {col:'bal_chattogram', label:'Chattogram'}, {col:'bal_wari', label:'Wari'},
+    {col:'bal_khulna', label:'Khulna'}, {col:'bal_tangail', label:'Tangail'}
+];
+var globalData = [];
+
+async function fetchAllGlobal(pat) {
+    var all = [], from = 0;
+    while (true) {
+        var res = await sbClient.from('inventory').select('*')
+            .or('barcode.ilike.' + pat + ',style_code.ilike.' + pat)
+            .order('id')
+            .range(from, from + DB_BATCH - 1);
+        if (res.error) throw res.error;
+        var b = res.data || [];
+        all = all.concat(b);
+        if (b.length < DB_BATCH || all.length >= DB_MAX_ROWS) break;
+        from += DB_BATCH;
+    }
+    return all;
+}
+
+function globalMatch(item, q) {
+    var up = q.toUpperCase();
+    var bc = (item.barcode || '').toUpperCase();
+    var sc = (item.style_code || '').toUpperCase();
+    if (bc.indexOf(up) !== -1 || sc.indexOf(up) !== -1) return true;
+    var n = normalise(q);
+    if (n && normalise(item.style_code).indexOf(n) !== -1) return true;
+    var toks = tokeniseQuery(q);
+    return toks.length > 0 && toks.every(function(t) { return sc.indexOf(t) !== -1; });
+}
+
+function globalTotal(item) {
+    var t = 0;
+    for (var i = 0; i < OUTLET_COLS.length; i++) t += parseInt(item[OUTLET_COLS[i].col]) || 0;
+    return t;
+}
+
+async function searchGlobal(query) {
+    var q = query.replace(/[,()]/g, ' ').trim();
+    var pats = ['%' + q + '%'];
+    tokeniseQuery(q).forEach(function(t) {
+        var p = '%' + t + '%';
+        if (pats.indexOf(p) === -1) pats.push(p);
+    });
+    var sets = await Promise.all(pats.map(fetchAllGlobal));
+    globalData = mergeDedup(sets).filter(function(it) { return globalMatch(it, q); });
+    globalData.sort(function(a, b) {
+        return (a.style_code || '').localeCompare(b.style_code || '')
+            || (a.color || '').localeCompare(b.color || '')
+            || (a.size || '').localeCompare(b.size || '');
+    });
+    displayCount = PAGE_SIZE;
+    renderGlobal();
+    saveState();
+}
+
+function renderGlobal() {
+    var area = document.getElementById('resultsArea');
+    var query = document.getElementById('searchInput').value.trim();
+    var showZero = document.getElementById('checkZeroStock').checked;
+    var rows = showZero ? globalData : globalData.filter(function(it) { return globalTotal(it) > 0; });
+
+    if (!rows.length) {
+        area.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><div style="font-weight:600;margin-bottom:4px">No stock found</div><div style="font-size:.85rem">Check the barcode or style code, or turn on "Show Zero Stock"</div></div>';
+        return;
+    }
+
+    var kws = tokenizeQuery(query);
+    var toShow = rows.slice(0, displayCount);
+    var h = ['<div class="table-container"><table class="results-table" style="min-width:1050px"><thead><tr><th>Product / Style</th><th>Barcode</th><th>Color / Size</th>'];
+    OUTLET_COLS.forEach(function(o) { h.push('<th class="text-right">' + o.label + '</th>'); });
+    h.push('<th class="text-right">Total</th></tr></thead><tbody>');
+
+    toShow.forEach(function(it) {
+        h.push('<tr><td><strong>' + escHtml(it.name || '') + '</strong><br><span style="font-size:.8rem;color:var(--text-secondary);font-family:monospace">' + highlightKeywords(escHtml(it.style_code || ''), kws) + '</span></td>'
+            + '<td style="font-family:monospace;color:#64748b">' + escHtml(it.barcode || '') + '</td>'
+            + '<td><span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:.8rem;margin-right:4px">' + escHtml(it.color || '-') + '</span><span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:.8rem">' + escHtml(it.size || '-') + '</span></td>');
+        OUTLET_COLS.forEach(function(o) {
+            var v = parseInt(it[o.col]) || 0;
+            h.push('<td class="text-right" style="font-weight:' + (v > 0 ? '700' : '400') + ';color:' + (v > 0 ? 'var(--success)' : '#cbd5e1') + '">' + (v > 0 ? v : '-') + '</td>');
+        });
+        h.push('<td class="text-right" style="font-weight:700">' + globalTotal(it) + '</td></tr>');
+    });
+
+    // Grand total (all matching rows, not only the visible page)
+    var sums = OUTLET_COLS.map(function(o) { return rows.reduce(function(s, it) { return s + (parseInt(it[o.col]) || 0); }, 0); });
+    var grand = sums.reduce(function(a, b) { return a + b; }, 0);
+    h.push('<tr class="subtotal-row"><td colspan="3" class="text-right">Total (' + rows.length + ' items):</td>');
+    sums.forEach(function(s) { h.push('<td class="text-right">' + s + '</td>'); });
+    h.push('<td class="text-right">' + grand + '</td></tr></tbody></table></div>');
+
+    var latest = '';
+    globalData.forEach(function(it) { if (it.stock_synced_at && it.stock_synced_at > latest) latest = it.stock_synced_at; });
+    var asOf = latest ? ' &bull; Stock as of ' + escHtml(new Date(latest).toLocaleString()) : '';
+    h.push('<div class="result-count">Showing ' + toShow.length + ' of ' + rows.length + ' items' + asOf + '</div>');
+    if (rows.length > displayCount) {
+        h.push('<div class="load-more-wrap"><button class="btn-load-more" onclick="loadMoreGlobal()">Load More (' + (rows.length - displayCount) + ' remaining)</button></div>');
+    }
+    area.innerHTML = h.join('');
+    showToast('Found ' + rows.length + ' item' + (rows.length !== 1 ? 's' : ''));
+}
+
+function loadMoreGlobal() { displayCount += PAGE_SIZE; renderGlobal(); }
 </script>
 </body>
 </html>
