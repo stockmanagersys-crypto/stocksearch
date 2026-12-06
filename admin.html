@@ -1,987 +1,213 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Authority - Inventory Manager</title>
-    
-    <!-- Supabase JS Library from CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <style>
-        :root {
-            --primary: #3b82f6;
-            --primary-dark: #2563eb;
-            --danger: #ef4444;
-            --success: #10b981;
-            --bg-body: #f3f4f6;
-            --bg-sidebar: #1f2937;
-            --text-sidebar: #e5e7eb;
-            --bg-card: #ffffff;
-            --text-main: #1f2937;
-            --text-muted: #6b7280;
-            --border: #e5e7eb;
-            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            --radius: 8px;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        
-        body {
-            background-color: var(--bg-body);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* --- Utilities --- */
-        .hidden { display: none !important; }
-        .btn {
-            padding: 10px 20px;
-            border: none;
-            border-radius: var(--radius);
-            cursor: pointer;
-            font-weight: 600;
-            transition: opacity 0.2s;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-size: 0.9rem;
-        }
-        .btn:hover { opacity: 0.9; }
-        .btn-primary { background-color: var(--primary); color: white; }
-        .btn-danger { background-color: var(--danger); color: white; }
-        .btn-outline { background-color: transparent; border: 1px solid var(--border); color: var(--text-main); }
-        .btn-success { background-color: var(--success); color: white; }
-        .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
-        .w-full { width: 100%; }
-        .mt-4 { margin-top: 1rem; }
-
-        /* --- LOGIN SCREEN --- */
-        #auth-screen {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: var(--bg-body);
-            z-index: 5000;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-        .login-card {
-            background: white;
-            padding: 40px;
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            width: 100%;
-            max-width: 400px;
-            text-align: center;
-        }
-        .login-card h2 { margin-bottom: 20px; color: var(--primary); }
-        .form-group { margin-bottom: 15px; text-align: left; }
-        .form-group label { display: block; margin-bottom: 5px; font-size: 0.9rem; color: var(--text-muted); }
-        .form-input {
-            width: 100%; padding: 10px; border: 1px solid var(--border);
-            border-radius: var(--radius); font-size: 1rem;
-        }
-
-        /* --- LAYOUT: Sidebar + Main --- */
-        #app-layout {
-            display: flex;
-            width: 100%;
-            min-height: 100vh;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: 250px;
-            background-color: var(--bg-sidebar);
-            color: var(--text-sidebar);
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            flex-shrink: 0;
-            transition: transform 0.3s ease;
-        }
-        .sidebar h2 {
-            font-size: 1.2rem;
-            margin-bottom: 30px;
-            color: white;
-            border-bottom: 1px solid #374151;
-            padding-bottom: 10px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .nav-link {
-            display: block;
-            padding: 12px;
-            color: var(--text-sidebar);
-            text-decoration: none;
-            border-radius: var(--radius);
-            margin-bottom: 5px;
-            transition: background 0.2s;
-        }
-        .nav-link:hover, .nav-link.active {
-            background-color: var(--primary);
-            color: white;
-        }
-        .sidebar-footer {
-            margin-top: auto;
-            border-top: 1px solid #374151;
-            padding-top: 20px;
-        }
-
-        /* Main Content */
-        .main-content {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        @media (max-width: 768px) {
-            #app-layout { flex-direction: column; }
-            .sidebar { width: 100%; padding: 15px; }
-            .sidebar h2 { font-size: 1rem; margin-bottom: 10px; }
-            .nav-link { display: inline-block; margin-right: 10px; margin-bottom: 5px; font-size: 0.9rem; }
-            .sidebar-footer { display: none; }
-        }
-
-        /* --- Dashboard Grid --- */
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 20px;
-        }
-        @media(min-width: 992px) {
-            .dashboard-grid { grid-template-columns: 350px 1fr; }
-        }
-
-        .card {
-            background: var(--bg-card);
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-        }
-        .card h3 { margin-bottom: 15px; font-size: 1.1rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-
-        /* --- Upload Area --- */
-        .drop-zone {
-            border: 2px dashed var(--border);
-            border-radius: var(--radius);
-            padding: 40px 20px;
-            text-align: center;
-            cursor: pointer;
-            transition: border-color 0.3s, background 0.3s;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-        .drop-zone:hover, .drop-zone.dragover {
-            border-color: var(--primary);
-            background-color: #eff6ff;
-        }
-        .drop-zone-icon { font-size: 2rem; color: var(--text-muted); margin-bottom: 10px; }
-        .drop-zone-text { color: var(--text-muted); font-size: 0.9rem; }
-        .allowed-cols-text {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            margin-top: 10px;
-            text-align: left;
-            background: #f9fafb;
-            padding: 8px;
-            border-radius: 4px;
-            width: 100%;
-            line-height: 1.4;
-        }
-
-        /* --- Search Bar --- */
-        .search-bar {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 10px;
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            font-size: 0.9rem;
-        }
-
-        /* --- Preview Table --- */
-        .table-container {
-            overflow-x: auto;
-            max-height: 500px;
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            margin-top: 10px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.85rem;
-        }
-        th, td {
-            padding: 10px;
-            text-align: left;
-            border-bottom: 1px solid var(--border);
-            white-space: nowrap;
-        }
-        th { background-color: #f9fafb; position: sticky; top: 0; z-index: 10; }
-        tr:nth-child(even) { background-color: #f9fafb; }
-        .preview-count { font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; display: flex; justify-content: space-between; }
-
-        /* --- Controls --- */
-        .controls-area {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            margin-top: 20px;
-        }
-        .control-row {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        .stats-box {
-            background: #f0f9ff;
-            border: 1px solid #bae6fd;
-            color: #0369a1;
-            padding: 10px;
-            border-radius: var(--radius);
-            font-size: 0.9rem;
-        }
-        .badge {
-            background: #e5e7eb;
-            color: #374151;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 0.7rem;
-            font-weight: bold;
-        }
-        .badge.detected { background: #dbeafe; color: #1e40af; }
-
-        /* --- Validation Info --- */
-        .validation-success {
-            background: #ecfdf5;
-            border: 1px solid #a7f3d0;
-            color: #065f46;
-            padding: 10px;
-            border-radius: var(--radius);
-            font-size: 0.85rem;
-            margin-top: 10px;
-        }
-        .validation-error {
-            background: #fef2f2;
-            border: 1px solid #fecaca;
-            color: #991b1b;
-            padding: 15px;
-            border-radius: var(--radius);
-            font-size: 0.9rem;
-            margin-top: 10px;
-        }
-
-        /* --- Modal --- */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5);
-            display: flex; justify-content: center; align-items: center;
-            z-index: 3000;
-        }
-        .modal {
-            background: white;
-            padding: 25px;
-            border-radius: var(--radius);
-            max-width: 400px;
-            width: 90%;
-            text-align: center;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-        }
-        .modal h3 { margin-bottom: 10px; }
-        .modal p { color: var(--text-muted); margin-bottom: 20px; }
-        .modal-actions { display: flex; justify-content: center; gap: 10px; }
-
-        /* --- Toast Notification --- */
-        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 4000; display: flex; flex-direction: column; gap: 10px; }
-        .toast {
-            padding: 12px 20px;
-            border-radius: var(--radius);
-            color: white;
-            font-size: 0.9rem;
-            box-shadow: var(--shadow);
-            animation: slideIn 0.3s ease-out;
-            min-width: 250px;
-        }
-        .toast.success { background-color: var(--success); }
-        .toast.error { background-color: var(--danger); }
-        .toast.info { background-color: var(--primary); }
-
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-
-        /* --- Loading Spinner --- */
-        .spinner {
-            border: 3px solid rgba(255,255,255,0.3);
-            border-radius: 50%;
-            border-top: 3px solid white;
-            width: 16px; height: 16px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
-    </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Authority – Inventory Auto Sync</title>
+<style>
+:root{--blue:#2563eb;--navy:#172554;--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--green:#059669;--red:#dc2626;--amber:#d97706}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}button,input{font:inherit}button{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:#fff;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#e8eef8;color:#1e293b}.success{background:var(--green)}.danger{background:var(--red)}
+.hidden{display:none!important}.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}.login-card{background:#fff;padding:30px;border:1px solid var(--line);border-radius:18px;box-shadow:0 15px 45px #0f172a12;width:min(420px,100%)}.login-card h1{margin:0 0 4px;font-size:24px}.login-card p{color:var(--muted);margin:0 0 22px}.field{display:grid;gap:6px;margin:14px 0}.field label{font-weight:650}.field input,.search{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:white;outline:none}.field input:focus,.search:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}.login-card button{width:100%;margin-top:8px}.error{color:var(--red);margin-top:12px;white-space:pre-wrap}
+.shell{display:grid;grid-template-columns:235px 1fr;min-height:100vh}.sidebar{background:#172033;color:#e5e7eb;padding:22px 16px;display:flex;flex-direction:column}.brand{font-size:19px;font-weight:800;margin:0 0 28px}.nav{padding:11px 12px;border-radius:9px;background:#ffffff12;color:#fff}.side-foot{margin-top:auto;color:#aab5c6;font-size:12px;overflow-wrap:anywhere}.side-foot button{margin-top:12px;width:100%}.main{padding:28px;min-width:0}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}.top h1{font-size:24px;margin:0}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #0f172a08;margin-bottom:16px}.card h2{font-size:16px;margin:0 0 12px}.actions{display:flex;gap:9px;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:14px}.stat small{color:var(--muted);display:block}.stat strong{font-size:22px;display:block;margin-top:3px}.outlets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.outlet{border:1px solid var(--line);border-radius:11px;padding:12px}.outlet-head{display:flex;justify-content:space-between;gap:8px;font-weight:700}.outlet-status{font-size:12px;color:var(--muted);margin-top:4px}.bar{height:9px;background:#e9eef5;border-radius:20px;overflow:hidden;margin-top:10px}.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#10b981);transition:width .15s}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar .search{flex:1;min-width:220px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}table{width:100%;border-collapse:collapse;white-space:nowrap;background:white}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #edf1f6}th{background:#f8fafc;color:#475569;font-size:12px;position:sticky;top:0}td.num{text-align:right;font-variant-numeric:tabular-nums}.status{padding:11px 13px;border-radius:9px;background:#eff6ff;color:#1d4ed8;margin-top:12px;white-space:pre-wrap}.status.err{background:#fef2f2;color:#b91c1c}.status.ok{background:#ecfdf5;color:#047857}.small{font-size:12px;color:var(--muted)}.pill{font-size:11px;background:#eff6ff;color:#1d4ed8;border-radius:30px;padding:3px 8px}.empty{text-align:center;color:var(--muted);padding:30px}
+@media(max-width:850px){.shell{grid-template-columns:1fr}.sidebar{padding:13px 16px;flex-direction:row;align-items:center;gap:12px}.brand{margin:0}.nav{display:none}.side-foot{margin-left:auto;display:flex;align-items:center;gap:8px}.side-foot button{margin:0;width:auto}.main{padding:16px}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.outlets{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.main{padding:12px}.card{padding:14px}}
+</style>
 </head>
 <body>
-
-    <!-- AUTHENTICATION SCREEN -->
-    <div id="auth-screen">
-        <div class="login-card">
-            <h2>Authority Manager</h2>
-            <p style="margin-bottom: 20px; color: var(--text-muted);">Please sign in to access inventory.</p>
-            <form id="login-form">
-                <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" id="email" class="form-input" required placeholder="user@example.com">
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" id="password" class="form-input" required placeholder="••••••••">
-                </div>
-                <button type="submit" class="btn btn-primary w-full" id="login-btn">
-                    <span>Sign In</span>
-                </button>
-            </form>
-            <p id="auth-error" class="hidden mt-4" style="color: var(--danger); font-size: 0.9rem;"></p>
-        </div>
-    </div>
-
-    <!-- MAIN APP LAYOUT (Hidden until login) -->
-    <div id="app-layout" class="hidden">
-        
-        <!-- SIDEBAR -->
-        <aside class="sidebar">
-            <h2>⚡ Authority</h2>
-            <nav>
-                <a href="#" class="nav-link active">Upload Stock</a>
-                <!-- Placeholders for future pages -->
-                <a href="#" class="nav-link" onclick="showToast('Feature coming soon', 'info')">Add Member</a>
-                <a href="#" class="nav-link" onclick="showToast('Feature coming soon', 'info')">Admin Panel</a>
-            </nav>
-            <div class="sidebar-footer">
-                <div style="font-size: 0.8rem; color: #9ca3af; margin-bottom: 10px;" id="user-email-display"></div>
-                <button id="logout-btn" class="btn btn-outline w-full" style="border-color: #4b5563; color: #e5e7eb;">Logout</button>
-            </div>
-        </aside>
-
-        <!-- MAIN CONTENT -->
-        <main class="main-content">
-            <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-                <h1 style="font-size: 1.5rem;">Stock Manager</h1>
-            </header>
-
-            <div class="dashboard-grid">
-                
-                <!-- SECTION 1: CSV UPLOAD -->
-                <section class="card">
-                    <h3>
-                        1. Upload 
-                        <button id="download-template-btn" class="btn btn-sm btn-outline">Download Template</button>
-                    </h3>
-                    <div class="drop-zone" id="drop-zone">
-                        <div class="drop-zone-icon">📂</div>
-                        <div class="drop-zone-text">Drag & Drop CSV here<br>or click to browse</div>
-                        <input type="file" id="file-input" accept=".csv" hidden>
-                    </div>
-                    
-                    <div class="allowed-cols-text">
-                        <strong>Smart Features:</strong><br>
-                        ✅ Supports <strong>CloudPOS</strong> format (BARCODE, NAME...)<br>
-                        ✅ Supports <strong>Direct</strong> format (barcode, name...)<br>
-                        ✅ <strong>Fixed:</strong> Handles commas inside names/quotes correctly.
-                    </div>
-
-                    <div id="validation-results" style="margin-top: 15px;"></div>
-                </section>
-
-                <!-- SECTION 2: PREVIEW & CONTROLS -->
-                <section class="card">
-                    <h3>2. Preview</h3>
-                    
-                    <!-- Search Bar -->
-                    <input type="text" id="search-input" class="search-bar" placeholder="Search by barcode, name, or style...">
-
-                    <div id="preview-container" class="table-container">
-                        <div style="padding: 40px; text-align: center; color: var(--text-muted);">
-                            No file selected.
-                        </div>
-                    </div>
-                    
-                    <div id="preview-meta" class="preview-count hidden"></div>
-
-                    <!-- SECTION 3: CONTROLS -->
-                    <div class="controls-area">
-                        <h3>3. Actions</h3>
-                        
-                        <div class="control-row">
-                            <button id="upload-btn" class="btn btn-primary" disabled>
-                                <span>Upload to Supabase</span>
-                            </button>
-                            <button id="export-btn" class="btn btn-success">
-                                Export Database (CSV)
-                            </button>
-                            <button id="delete-btn" class="btn btn-danger">
-                                Delete All Data
-                            </button>
-                        </div>
-
-                        <div id="upload-stats" class="stats-box hidden">
-                            Last Upload: <span id="last-upload-time">-</span>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </main>
-    </div>
-
-    <!-- MODAL CONFIRMATION -->
-    <div id="confirm-modal" class="modal-overlay hidden">
-        <div class="modal">
-            <h3>Confirm Deletion</h3>
-            <p>Are you sure you want to delete all inventory records?</p>
-            <div class="modal-actions">
-                <button id="confirm-yes" class="btn btn-danger">YES</button>
-                <button id="confirm-no" class="btn btn-outline">NO</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- TOAST CONTAINER -->
-    <div id="toast-container"></div>
-
-    <script>
-        // --- 1. CONFIGURATION & INITIALIZATION ---
-        const SUPABASE_URL = "https://vrsdpyodfejjuihutgag.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZyc2RweW9kZmVqanVpaHV0Z2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3MDU1MjAsImV4cCI6MjA4MzI4MTUyMH0.lHEpLJDfeHBRWElnW11wggWr59yXSgRAff3n1ZFTeDE";
-        
-        let sbClient = null;
-        let currentUser = null;
-
-        try {
-            if (window.supabase) {
-                sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-            } else {
-                console.error("Supabase library failed to load.");
-                alert("Critical Error: Supabase library could not be loaded. Please check your internet connection.");
-            }
-        } catch (e) {
-            console.error("Supabase Init Error:", e);
-        }
-
-        // --- COLUMN CONFIGURATION ---
-        const TARGET_COLUMNS = [
-            "barcode", "name", "style_code", "color", "size",
-            "rcv_qty", "trans_qty", "sale_qty",
-            "conv_in", "conv_out", "adj_qty", "balance", "mrp"
-        ];
-
-        const CLOUDPOS_MAP = {
-            "BARCODE": "barcode",
-            "NAME": "name",
-            "STYLE CODE": "style_code",
-            "COLOR": "color",
-            "SIZE": "size",
-            "RCV QTY": "rcv_qty",
-            "TRANS. QTY": "trans_qty",
-            "SALE QTY": "sale_qty",
-            "CONV_IN": "conv_in",
-            "CONV_OUT": "conv_out",
-            "ADJ QTY": "adj_qty",
-            "BALANCE": "balance",
-            "MRP": "mrp"
-        };
-
-        // --- APP STATE ---
-        let parsedCSVData = [];
-        let filteredData = [];
-        let isValidCSV = false;
-        let detectedFormat = "None";
-
-        // --- DOM ELEMENTS ---
-        const authScreen = document.getElementById('auth-screen');
-        const appLayout = document.getElementById('app-layout');
-        const loginForm = document.getElementById('login-form');
-        const loginBtn = document.getElementById('login-btn');
-        const authError = document.getElementById('auth-error');
-        const userEmailDisplay = document.getElementById('user-email-display');
-        
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('file-input');
-        const searchInput = document.getElementById('search-input');
-        const previewContainer = document.getElementById('preview-container');
-        const previewMeta = document.getElementById('preview-meta');
-        const validationResults = document.getElementById('validation-results');
-        const uploadBtn = document.getElementById('upload-btn');
-        const exportBtn = document.getElementById('export-btn');
-        const deleteBtn = document.getElementById('delete-btn');
-        const downloadTemplateBtn = document.getElementById('download-template-btn');
-        const uploadStats = document.getElementById('upload-stats');
-        const lastUploadTime = document.getElementById('last-upload-time');
-        const logoutBtn = document.getElementById('logout-btn');
-        const confirmModal = document.getElementById('confirm-modal');
-        const confirmYes = document.getElementById('confirm-yes');
-        const confirmNo = document.getElementById('confirm-no');
-
-        // --- 2. AUTHENTICATION LOGIC ---
-
-        async function checkSession() {
-            if (!sbClient) return;
-            
-            const { data: { session } } = await sbClient.auth.getSession();
-            
-            if (session) {
-                currentUser = session.user;
-                showApp(session.user.email);
-            } else {
-                showLogin();
-            }
-        }
-
-        function showApp(email) {
-            authScreen.classList.add('hidden');
-            appLayout.classList.remove('hidden');
-            userEmailDisplay.textContent = email || 'Authenticated User';
-            loadLastUploadTime();
-        }
-
-        function showLogin() {
-            authScreen.classList.remove('hidden');
-            appLayout.classList.add('hidden');
-        }
-
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-
-            const originalBtnText = loginBtn.innerHTML;
-            loginBtn.innerHTML = `<div class="spinner"></div> Signing In...`;
-            loginBtn.disabled = true;
-            authError.classList.add('hidden');
-
-            try {
-                const { data, error } = await sbClient.auth.signInWithPassword({
-                    email: email,
-                    password: password,
-                });
-
-                if (error) throw error;
-
-                showApp(data.user.email);
-                showToast('Login successful', 'success');
-            } catch (err) {
-                console.error(err);
-                authError.textContent = err.message;
-                authError.classList.remove('hidden');
-            } finally {
-                loginBtn.innerHTML = originalBtnText;
-                loginBtn.disabled = false;
-            }
-        });
-
-        logoutBtn.addEventListener('click', async () => {
-            await sbClient.auth.signOut();
-            currentUser = null;
-            showLogin();
-            showToast('Logged out', 'info');
-        });
-
-        // --- 3. FILE HANDLING ---
-        dropZone.addEventListener('click', () => fileInput.click());
-        
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('dragover');
-        });
-
-        dropZone.addEventListener('dragleave', () => {
-            dropZone.classList.remove('dragover');
-        });
-
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('dragover');
-            if (e.dataTransfer.files.length) {
-                handleFile(e.dataTransfer.files[0]);
-            }
-        });
-
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length) {
-                handleFile(e.target.files[0]);
-            }
-        });
-
-        // Search Feature
-        searchInput.addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase();
-            if (!term) {
-                filteredData = parsedCSVData;
-            } else {
-                filteredData = parsedCSVData.filter(row => 
-                    (row.barcode && row.barcode.toString().toLowerCase().includes(term)) ||
-                    (row.name && row.name.toString().toLowerCase().includes(term)) ||
-                    (row.style_code && row.style_code.toString().toLowerCase().includes(term))
-                );
-            }
-            renderPreview(TARGET_COLUMNS, filteredData);
-        });
-
-        function handleFile(file) {
-            if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
-                showToast('Only CSV files allowed', 'error');
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const text = e.target.result;
-                parseCSV(text);
-            };
-            reader.readAsText(file);
-        }
-
-        // --- 4. ROBUST CSV PARSING ---
-        // Handles quotes and commas inside fields correctly
-        function splitCSVLine(text) {
-            // Regex explanation: Matches a comma only if it is followed by an even number of quotes (meaning it's outside quotes)
-            const re_valid = /,(?=(?:(?:[^"]*"){2})*[^"]*$)/;
-            const parts = text.split(re_valid);
-            
-            return parts.map(val => {
-                let cleaned = val.trim();
-                // Remove surrounding quotes
-                if (cleaned.startsWith('"') && cleaned.endsWith('"')) {
-                    cleaned = cleaned.slice(1, -1);
-                    // Unescape double quotes ("")
-                    cleaned = cleaned.replace(/""/g, '"');
-                }
-                return cleaned;
-            });
-        }
-
-        function parseCSV(text) {
-            // Split by lines, filtering empty ones
-            const lines = text.split(/\r\n|\n/).filter(line => line.trim() !== '');
-            
-            if (lines.length < 2) {
-                showToast("CSV is empty or invalid", "error");
-                return;
-            }
-
-            const headers = splitCSVLine(lines[0]).map(h => h.trim());
-            
-            // Detect Format
-            if (headers.some(h => h === 'BARCODE')) {
-                detectedFormat = 'CloudPOS';
-            } else if (headers.some(h => h === 'barcode')) {
-                detectedFormat = 'Direct';
-            } else {
-                detectedFormat = 'Unknown';
-            }
-
-            parsedCSVData = [];
-            let missingEssential = [];
-
-            for (let i = 1; i < lines.length; i++) {
-                // Handle potential empty lines at the end
-                if(!lines[i].trim()) continue;
-
-                const rowValues = splitCSVLine(lines[i]);
-                
-                let targetRow = {};
-                let hasData = false;
-
-                TARGET_COLUMNS.forEach(targetCol => {
-                    let sourceKey = targetCol; 
-                    
-                    // Map CloudPOS headers to DB columns
-                    if (detectedFormat === 'CloudPOS') {
-                        // Find the key in CLOUDPOS_MAP that matches the targetCol value
-                        sourceKey = Object.keys(CLOUDPOS_MAP).find(k => CLOUDPOS_MAP[k] === targetCol);
-                    }
-
-                    const index = headers.indexOf(sourceKey);
-
-                    if (index !== -1 && index < rowValues.length) {
-                        let val = rowValues[index]; 
-                        
-                        // Type Conversion
-                        if (['rcv_qty','trans_qty','sale_qty','conv_in','conv_out','adj_qty','balance'].includes(targetCol)) {
-                            val = parseInt(val) || 0;
-                        } else if (targetCol === 'mrp') {
-                            val = parseFloat(val) || 0;
-                        } else {
-                            // Ensure string fields are strings
-                            val = val || ""; 
-                        }
-
-                        if (val || targetCol === 'barcode') hasData = true;
-                        targetRow[targetCol] = val;
-                    } else {
-                        if (targetCol === 'barcode') missingEssential.push('barcode');
-                        targetRow[targetCol] = 0; 
-                    }
-                });
-
-                if (hasData && targetRow.barcode) {
-                    parsedCSVData.push(targetRow);
-                }
-            }
-
-            filteredData = parsedCSVData;
-
-            if (detectedFormat === 'Unknown') {
-                validationResults.innerHTML = `<div class="validation-error">Format unknown. Ensure headers match <strong>CloudPOS</strong> (BARCODE) or <strong>Direct</strong> (barcode).</div>`;
-                isValidCSV = false;
-            } else if (missingEssential.length > 0) {
-                validationResults.innerHTML = `<div class="validation-error">Missing Essential Columns: ${missingEssential.join(', ')}</div>`;
-                isValidCSV = false;
-            } else {
-                const mappedKeys = detectedFormat === 'CloudPOS' ? Object.keys(CLOUDPOS_MAP) : TARGET_COLUMNS;
-                const ignoredCount = headers.filter(h => !mappedKeys.includes(h)).length;
-                let extraMsg = ignoredCount > 0 ? ` (${ignoredCount} extra columns ignored)` : '';
-                validationResults.innerHTML = `<div class="validation-success">✅ <strong>${detectedFormat}</strong> format detected${extraMsg}. Parsed ${parsedCSVData.length} rows.</div>`;
-                isValidCSV = true;
-            }
-
-            uploadBtn.disabled = !isValidCSV;
-            if (isValidCSV) {
-                renderPreview(TARGET_COLUMNS, filteredData);
-            }
-        }
-
-        // --- 5. PREVIEW RENDER ---
-        function renderPreview(columns, data) {
-            previewContainer.innerHTML = '';
-            previewMeta.classList.remove('hidden');
-            
-            if (data.length === 0) {
-                previewContainer.innerHTML = '<div style="padding:20px; text-align:center;">No matching data found.</div>';
-                return;
-            }
-
-            const table = document.createElement('table');
-            const thead = document.createElement('thead');
-            const tbody = document.createElement('tbody');
-
-            const trHead = document.createElement('tr');
-            columns.forEach(col => {
-                const th = document.createElement('th');
-                th.textContent = col; 
-                trHead.appendChild(th);
-            });
-            thead.appendChild(trHead);
-
-            const limit = Math.min(data.length, 20);
-            for (let i = 0; i < limit; i++) {
-                const tr = document.createElement('tr');
-                columns.forEach(col => {
-                    const td = document.createElement('td');
-                    td.textContent = data[i][col];
-                    tr.appendChild(td);
-                });
-                tbody.appendChild(tr);
-            }
-
-            table.appendChild(thead);
-            table.appendChild(tbody);
-            previewContainer.appendChild(table);
-
-            previewMeta.innerHTML = `<span>Showing first 20 of ${data.length} rows</span> <span class="badge detected">${detectedFormat}</span>`;
-        }
-
-        // --- 6. SUPABASE OPERATIONS ---
-
-        // Upload
-        uploadBtn.addEventListener('click', async () => {
-            if (!sbClient || !isValidCSV || parsedCSVData.length === 0) return;
-
-            const originalBtnText = uploadBtn.innerHTML;
-            uploadBtn.innerHTML = `<div class="spinner"></div> Uploading...`;
-            uploadBtn.disabled = true;
-
-            try {
-                // We use upsert. If barcode exists, update it. If not, insert.
-                // onConflict: 'barcode' assumes your table has a unique constraint on barcode (which the SQL above provides).
-                const { data, error } = await sbClient
-                    .from('inventory')
-                    .upsert(parsedCSVData, { onConflict: 'barcode' })
-                    .select();
-
-                if (error) throw error;
-
-                const count = data ? data.length : 0;
-                showToast(`Upload Successful. Processed Rows: ${count}`, 'success');
-                
-                const now = new Date().toLocaleString();
-                localStorage.setItem('last_upload', now);
-                loadLastUploadTime();
-
-            } catch (err) {
-                console.error(err);
-                showToast(`Upload Failed: ${err.message}`, 'error');
-            } finally {
-                uploadBtn.innerHTML = originalBtnText;
-                uploadBtn.disabled = false;
-            }
-        });
-
-        // Export
-        exportBtn.addEventListener('click', async () => {
-            if (!sbClient) return;
-            
-            const originalText = exportBtn.textContent;
-            exportBtn.innerHTML = `<div class="spinner"></div> Exporting...`;
-            exportBtn.disabled = true;
-
-            try {
-                const { data, error } = await sbClient
-                    .from('inventory')
-                    .select('*')
-                    .limit(10000); // Limit to 10k for safety in browser
-
-                if (error) throw error;
-
-                if (!data || data.length === 0) {
-                    showToast('No data to export', 'info');
-                    return;
-                }
-
-                // Generate CSV
-                const headers = TARGET_COLUMNS;
-                const csvContent = [
-                    headers.join(','),
-                    ...data.map(row => headers.map(fieldName => {
-                        // Escape quotes and wrap in quotes for CSV safety
-                        let val = row[fieldName] ?? '';
-                        val = val.toString();
-                        if (val.includes(',') || val.includes('"') || val.includes('\n')) {
-                            val = '"' + val.replace(/"/g, '""') + '"';
-                        }
-                        return val;
-                    }).join(','))
-                ].join('\n');
-
-                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                const link = document.createElement('a');
-                const url = URL.createObjectURL(blob);
-                link.setAttribute('href', url);
-                link.setAttribute('download', `inventory_export_${new Date().toISOString().slice(0,10)}.csv`);
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                
-                showToast('Export downloaded successfully', 'success');
-
-            } catch (err) {
-                console.error(err);
-                showToast(`Export Failed: ${err.message}`, 'error');
-            } finally {
-                exportBtn.textContent = originalText;
-                exportBtn.disabled = false;
-            }
-        });
-
-        // Delete All
-        deleteBtn.addEventListener('click', () => {
-            confirmModal.classList.remove('hidden');
-        });
-
-        confirmNo.addEventListener('click', () => {
-            confirmModal.classList.add('hidden');
-        });
-
-        confirmYes.addEventListener('click', async () => {
-            confirmModal.classList.add('hidden');
-            
-            const originalText = deleteBtn.textContent;
-            deleteBtn.innerHTML = `<div class="spinner"></div> Deleting...`;
-            deleteBtn.disabled = true;
-
-            try {
-                // Since RLS is enabled, we need a filter that matches everything allowed by the policy.
-                // neq('barcode', null) works if barcode is mandatory.
-                const { error } = await sbClient
-                    .from('inventory')
-                    .delete()
-                    .neq('barcode', null); 
-
-                if (error) throw error;
-                showToast('All inventory records deleted.', 'success');
-            } catch (err) {
-                console.error(err);
-                showToast(`Deletion Failed: ${err.message}`, 'error');
-            } finally {
-                deleteBtn.textContent = originalText;
-                deleteBtn.disabled = false;
-            }
-        });
-
-        // Download Template
-        downloadTemplateBtn.addEventListener('click', () => {
-            const headers = TARGET_COLUMNS.join(',');
-            const dummyRow = TARGET_COLUMNS.map(() => '').join(',');
-            const csvContent = `${headers}\n${dummyRow}`;
-            
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            const url = URL.createObjectURL(blob);
-            link.setAttribute('href', url);
-            link.setAttribute('download', 'inventory_template.csv');
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        });
-
-        // --- 7. UTILITIES ---
-        function showToast(message, type = 'info') {
-            const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            toast.textContent = message;
-            
-            const container = document.getElementById('toast-container');
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        function loadLastUploadTime() {
-            const time = localStorage.getItem('last_upload');
-            if (time) {
-                lastUploadTime.textContent = time;
-                uploadStats.classList.remove('hidden');
-            } else {
-                uploadStats.classList.add('hidden');
-            }
-        }
-
-        // --- INIT ---
-        // Wait for library load then check session
-        window.addEventListener('load', () => {
-             if (window.supabase) {
-                checkSession();
-             } else {
-                 setTimeout(checkSession, 1000); // Retry if CDN is slow
-             }
-        });
-
-    </script>
-</body>
-</html>
+<section id="loginScreen" class="login-wrap"><div class="login-card">
+  <h1>⚡ Authority Manager</h1><p>Carton Locator account দিয়ে sign in করুন</p>
+  <form id="loginForm">
+    <div class="field"><label for="username">Carton Locator Username</label><input id="username" autocomplete="username" required placeholder="Username"></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Password"></div>
+    <button id="loginBtn" type="submit">Login</button>
+  </form><div id="loginError" class="error"></div>
+  <div class="small">এই পেজে password সংরক্ষণ করা হয় না। Login Firebase Authentication দিয়ে যাচাই হয়।</div>
+</div></section>
+
+<div id="app" class="shell hidden">
+  <aside class="sidebar"><div class="brand">⚡ Authority</div><div class="nav">Inventory Auto Sync</div><div class="side-foot"><div id="userInfo">Signed in</div><button id="logoutBtn" class="secondary">Logout</button></div></aside>
+  <main class="main">
+    <header class="top"><div><h1>Inventory Manager</h1><div class="muted">Carton Locator → Supabase · Barcode-wise outlet balance sync</div></div><div class="actions"><button id="loadBtn">Load / Refresh All Outlets</button><button id="reloadBtn" class="secondary">Reload Inventory</button></div></header>
+    <section class="stats">
+      <div class="stat"><small>Inventory Products</small><strong id="productCount">—</strong></div>
+      <div class="stat"><small>Source Barcodes</small><strong id="sourceCount">—</strong></div>
+      <div class="stat"><small>Outlets Detected</small><strong id="outletCount">—</strong></div>
+      <div class="stat"><small>Last Sync</small><strong id="lastSync" style="font-size:14px">Not synced</strong></div>
+    </section>
+    <section class="card"><h2>Outlet Sync Progress</h2><div class="small">প্রতিটি outlet আলাদাভাবে sync হবে। কোনো outlet-এর জন্য 100% না হওয়া পর্যন্ত সেটি complete হবে না।</div><div id="outletProgress" class="outlets" style="margin-top:14px"><div class="empty">Login করার পর Load / Refresh চাপুন।</div></div><div id="mainStatus" class="status">Ready. Login করে stock load করুন।</div></section>
+    <section class="card"><div class="toolbar"><h2 style="margin:0">Inventory Records</h2><input id="searchInput" class="search" type="search" placeholder="Search barcode, name, style, colour..."/><button id="exportBtn" class="success">Export CSV</button></div><div class="small" id="tableMeta" style="margin-top:8px">Inventory এখনো load হয়নি।</div><div class="table-wrap"><table><thead><tr><th>Barcode</th><th>Name</th><th>Style Code</th><th>Color</th><th>Size</th><th>Balance</th><th>MRP</th><th>Last Sync</th></tr></thead><tbody id="inventoryBody"><tr><td colspan="8" class="empty">No data loaded</td></tr></tbody></table></div></section>
+    <div class="small">Sync শুধুমাত্র Load / Refresh চাপলে চলবে। Browser বন্ধ থাকলে background sync হবে না।</div>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
+import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-database.js";
+
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAz4jBqVT1tOYcVtoxx4ISlL6vAbMmlDio",
+  authDomain: "blucheez-bin-cloding.firebaseapp.com",
+  databaseURL: "https://blucheez-bin-cloding-default-rtdb.firebaseio.com",
+  projectId: "blucheez-bin-cloding",
+  storageBucket: "blucheez-bin-cloding.firebasestorage.app",
+  messagingSenderId: "54103377159",
+  appId: "1:54103377159:web:ecef5ba1856428f1df71a2"
+};
+const SUPABASE_URL = "https://vrsdpyodfejjuihutgag.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZyc2RweW9kZmVqanVpaHV0Z2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc3MDU1MjAsImV4cCI6MjA4MzI4MTUyMH0.lHEpLJDfeHBRWElnW11wggWr59yXSgRAff3n1ZFTeDE";
+const ROOM = "warehouse-main";
+const BATCH_SIZE = 500;
+const firebaseApp = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(firebaseApp);
+const db = getDatabase(firebaseApp);
+let currentUser = null, sourceRows = [], inventoryRows = [], outlets = [], busy = false;
+const $ = id => document.getElementById(id);
+const number = v => { const n = Number(v); return Number.isFinite(n) ? Math.trunc(n) : 0; };
+const clean = v => v == null ? "" : String(v).trim();
+const outletLabel = key => ({pmc:"PMC",banani:"Banani",jamuna_future_park:"Jamuna Future Park",dhanmondi:"Dhanmondi",chattogram:"Chattogram",wari:"Wari",khulna:"Khulna",tangail:"Tangail",bin:"BIN"}[key] || key.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase()));
+const outletCode = key => clean(key).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);
+function setStatus(msg, type="") { $("mainStatus").textContent = msg; $("mainStatus").className = "status" + (type ? " "+type : ""); }
+function usernameToEmail(username) { return username.trim().toLowerCase().replace(/[^a-z0-9_.-]/g,"") + "@cartonlocator.local"; }
+async function edge(action, payload={}) {
+  if (!auth.currentUser) throw new Error("Carton Locator login session পাওয়া যায়নি। আবার login করুন।");
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/firebase-inventory-sync`, {
+    method:"POST", headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":`Bearer ${token}`},
+    body:JSON.stringify({action,...payload})
+  });
+  const result = await response.json().catch(()=>({error:"Invalid server response"}));
+  if (!response.ok) throw new Error(result.error || `Sync server error ${response.status}`);
+  return result;
+}
+async function decodeStock(raw, encoding) {
+  if (encoding === "gzip") {
+    if (typeof DecompressionStream !== "function") throw new Error("এই browser GZIP decode support করে না। Chrome update করুন।");
+    const binary = atob(raw), bytes = new Uint8Array(binary.length);
+    for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return JSON.parse(await new Response(stream).text());
+  }
+  return JSON.parse(raw);
+}
+function normalizeSource(data) {
+  const entries = Array.isArray(data) ? data : Object.entries(data || {});
+  const rows=[];
+  for (const entry of entries) {
+    if (!Array.isArray(entry) || entry.length < 2) continue;
+    const barcode=clean(entry[0]), product=entry[1] || {};
+    if (!barcode) continue;
+    const q=product.q && typeof product.q === "object" ? product.q : {};
+    rows.push({barcode, meta:product.meta || {}, quantities:q});
+  }
+  return rows;
+}
+function discoverOutlets(rows) {
+  const keys = new Set();
+  for (const row of rows) Object.keys(row.quantities || {}).forEach(k=>keys.add(k));
+  return [...keys].map(key=>({sourceKey:key,code:outletCode(key),label:outletLabel(outletCode(key))})).filter(x=>x.code).sort((a,b)=>a.label.localeCompare(b.label));
+}
+function renderOutletCards() {
+  $("outletProgress").innerHTML = outlets.map(o=>`<div class="outlet" id="outlet-${o.code}"><div class="outlet-head"><span>${escapeHtml(o.label)}</span><span class="pill" id="pill-${o.code}">Waiting</span></div><div class="outlet-status" id="status-${o.code}">Not started</div><div class="bar"><i id="bar-${o.code}"></i></div></div>`).join("");
+  $("outletCount").textContent=outlets.length.toLocaleString();
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function updateProgress(outlet, pct, message, state="") {
+  const bar=$("bar-"+outlet.code), status=$("status-"+outlet.code), pill=$("pill-"+outlet.code);
+  if(bar) bar.style.width=`${Math.max(0,Math.min(100,pct))}%`;
+  if(status) status.textContent=message;
+  if(pill){pill.textContent=state || `${Math.round(pct)}%`;pill.style.background=state==="Done"?"#dcfce7":"#eff6ff";pill.style.color=state==="Done"?"#166534":"#1d4ed8";}
+}
+async function fetchSourceStock() {
+  const base=`cartonLocator/rooms/${ROOM}/`;
+  const [metaSnap,dataSnap]=await Promise.all([get(ref(db,base+"srMeta/stock")),get(ref(db,base+"srData/stock"))]);
+  const meta=metaSnap.val(), raw=dataSnap.val();
+  if(!meta || typeof raw!=="string") throw new Error("Firebase-এ srMeta/stock বা srData/stock পাওয়া যায়নি।");
+  const parsed=await decodeStock(raw,meta.enc || "json");
+  return {rows:normalizeSource(parsed),timestamp:meta.ts || null};
+}
+async function syncOutlet(outlet) {
+  const rows=sourceRows.map(r=>({barcode:r.barcode,outlet_code:outlet.code,balance:number(r.quantities?.[outlet.sourceKey])}));
+  const total=rows.length;
+  if(!total){updateProgress(outlet,100,"No barcode rows","Done");return 0;}
+  let sent=0, updated=0;
+  for(let i=0;i<total;i+=BATCH_SIZE){
+    const chunk=rows.slice(i,i+BATCH_SIZE);
+    const result=await edge("sync",{rows:chunk});
+    updated += Number(result.result?.updated_inventory || 0);
+    sent += chunk.length;
+    updateProgress(outlet,sent/total*100,`${sent.toLocaleString()} / ${total.toLocaleString()} barcodes processed`);
+  }
+  updateProgress(outlet,100,`${total.toLocaleString()} barcodes processed · inventory matches updated`,"Done");
+  return updated;
+}
+async function loadAllOutlets() {
+  if(busy)return;
+  if(!currentUser) throw new Error("প্রথমে Carton Locator login করুন।");
+  busy=true;$("loadBtn").disabled=true;$("reloadBtn").disabled=true;
+  try {
+    setStatus("Firebase থেকে latest stock fetch হচ্ছে...");
+    const result=await fetchSourceStock();
+    sourceRows=result.rows;
+    if(!sourceRows.length) throw new Error("Stock payload থেকে barcode পাওয়া যায়নি।");
+    outlets=discoverOutlets(sourceRows);
+    if(!outlets.length) throw new Error("Stock data-তে outlet quantity keys পাওয়া যায়নি।");
+    $("sourceCount").textContent=sourceRows.length.toLocaleString();renderOutletCards();
+    let updatedTotal=0;
+    for(let i=0;i<outlets.length;i++){
+      const outlet=outlets[i];
+      updateProgress(outlet,0,"Sync starting...");
+      setStatus(`${outlet.label} sync হচ্ছে (${i+1}/${outlets.length})...`);
+      updatedTotal += await syncOutlet(outlet);
+    }
+    $("lastSync").textContent=new Date().toLocaleString();
+    setStatus(`সব ${outlets.length}টি outlet sync complete. ${sourceRows.length.toLocaleString()} source barcodes processed per outlet. Matched inventory rows updated: ${updatedTotal.toLocaleString()}.`,"ok");
+    await loadInventory();
+  } catch(e) { console.error(e);setStatus(e.message || String(e),"err"); }
+  finally {busy=false;$("loadBtn").disabled=false;$("reloadBtn").disabled=false;}
+}
+async function loadInventory() {
+  const all=[]; let offset=0, total=null;
+  do {
+    const r=await edge("list",{offset,limit:500});
+    all.push(...(r.rows || [])); total=Number(r.count || 0); offset+=500;
+  } while(offset<total);
+  inventoryRows=all;$("productCount").textContent=all.length.toLocaleString();renderInventory();
+}
+function renderInventory() {
+  const q=$("searchInput").value.trim().toLowerCase();
+  const rows=q?inventoryRows.filter(r=>[r.barcode,r.name,r.style_code,r.color,r.size].some(v=>clean(v).toLowerCase().includes(q))):inventoryRows;
+  $("tableMeta").textContent=`Showing ${rows.length.toLocaleString()} of ${inventoryRows.length.toLocaleString()} inventory records`;
+  const body=$("inventoryBody");
+  if(!rows.length){body.innerHTML='<tr><td colspan="8" class="empty">No matching inventory records</td></tr>';return;}
+  body.innerHTML=rows.slice(0,1000).map(r=>`<tr><td>${escapeHtml(r.barcode)}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.style_code)}</td><td>${escapeHtml(r.color||"")}</td><td>${escapeHtml(r.size||"")}</td><td class="num"><b>${number(r.balance).toLocaleString()}</b></td><td class="num">${r.mrp==null?"":escapeHtml(r.mrp)}</td><td>${r.stock_synced_at?new Date(r.stock_synced_at).toLocaleString():"—"}</td></tr>`).join("");
+  if(rows.length>1000) $("tableMeta").textContent += " · first 1,000 displayed; export includes all loaded records";
+}
+function exportCSV() {
+  if(!inventoryRows.length){setStatus("Export করার মতো inventory data নেই।","err");return;}
+  const cols=["barcode","name","style_code","color","size","rcv_qty","trans_qty","sale_qty","conv_in","conv_out","adj_qty","balance","mrp","image_url","stock_synced_at"];
+  const quote=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const csv=[cols.join(","),...inventoryRows.map(r=>cols.map(c=>quote(r[c])).join(","))].join("\r\n");
+  const a=document.createElement("a"),url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download=`inventory_${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);
+}
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("loginError").textContent="";$("loginBtn").disabled=true;$("loginBtn").textContent="Signing in...";
+  try {
+    const email=usernameToEmail($("username").value);
+    await setPersistence(auth,browserLocalPersistence);
+    await signInWithEmailAndPassword(auth,email,$("password").value);
+    $("password").value="";
+  } catch(err){console.error(err);$("loginError").textContent=`Login failed: ${err.code || err.message}`;}
+  finally{$("loginBtn").disabled=false;$("loginBtn").textContent="Login";}
+});
+$("loadBtn").addEventListener("click",loadAllOutlets);
+$("reloadBtn").addEventListener("click",async()=>{try{await loadInventory();setStatus("Supabase inventory reload complete.","ok");}catch(e){setStatus(e.message,"err");}});
+$("searchInput").addEventListener("input",renderInventory);
+$("exportBtn").addEventListener("click",exportCSV);
+$("logoutBtn").addEventListener("click",async()=>{await signOut(auth);sourceRows=[];inventoryRows=[];outlets=[];});
+onAuthStateChanged(auth,user=>{
+  currentUser=user;
+  $("loginScreen").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);
+  if(user){$("userInfo").textContent=user.email || user.uid;loadInventory().catch(e=>setStatus(`Inventory load failed: ${e.message}`,"err"));}
+  else {$("userInfo").textContent="Signed out";$("inventoryBody").innerHTML='<tr><td colspan="8" class="empty">Please login</td></tr>';$("productCount").textContent="—";}
+});
+</script>
+</body></html>
