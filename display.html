@@ -68,11 +68,7 @@
         .color-row:last-child { border-bottom: none; }
         .color-row.flash { animation: rowFlash 1.4s ease; }
         @keyframes rowFlash { from { background: #bbf7d0; } to { background: transparent; } }
-        .color-info { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; }
-        .color-top { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-        .bc-list { display: flex; flex-wrap: wrap; gap: 4px; }
-        .bc-chip { display: inline-flex; align-items: center; gap: 4px; background: #f1f5f9; border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; font-size: 0.72rem; font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text-main); }
-        .bc-size { background: var(--primary); color: #fff; border-radius: 4px; padding: 0 5px; font-weight: 700; }
+        .color-info { display: flex; align-items: center; gap: 0.75rem; }
         .color-name { font-weight: 500; }
         .stock-badge { background: #e2e8f0; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; color: var(--text-sub); }
 
@@ -148,7 +144,7 @@
         .edit-style-header { padding: 0.75rem 1rem; background: #f8fafc; border-bottom: 1px solid var(--border); }
         .edit-color-row { padding: 0.65rem 1rem; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
         .edit-color-row:last-child { border-bottom: none; }
-        .edit-color-info { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; }
+        .edit-color-info { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
 
         /* === PAGINATION === */
         .pagination-bar { display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding: 1.25rem 0 0.5rem; }
@@ -260,7 +256,7 @@
                         <div class="search-input-icon">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                         </div>
-                        <input type="text" id="style-search" class="search-input" placeholder="Filter by style code or barcode..." autocomplete="off">
+                        <input type="text" id="style-search" class="search-input" placeholder="Filter loaded styles..." autocomplete="off">
                     </div>
                 </div>
 
@@ -627,6 +623,9 @@
                 updateStats();
                 els.actionBar.classList.remove('hidden');
 
+                sizeIndex = new Map();
+                loadAllSizeBarcodes();
+
                 showToast('Audit resumed!', 'info');
             } catch (e) {
                 console.error("Resume failed:", e);
@@ -677,21 +676,10 @@
             return rows;
         }
 
-        // Barcodes (one per size) shown under each color
-        function barcodeChips(color) {
-            const list = color.barcodes || [];
-            if (!list.length) return '';
-            return `<div class="bc-list">${list.map(b =>
-                `<span class="bc-chip" title="Stock: ${escHtml(b.qty)}"><span class="bc-code">${escHtml(b.barcode)}</span>${b.size ? `<span class="bc-size">${escHtml(b.size)}</span>` : ''}</span>`
-            ).join('')}</div>`;
-        }
-
-        // Style card matches by style code OR any barcode inside it
+        // Style card matches by style code
         function cardMatches(card, term) {
             if (!term) return true;
-            const code = (card.querySelector('.style-code')?.textContent || '').toUpperCase();
-            if (code.includes(term)) return true;
-            return [...card.querySelectorAll('.bc-code')].some(el => el.textContent.toUpperCase().includes(term));
+            return (card.querySelector('.style-code')?.textContent || '').toUpperCase().includes(term);
         }
 
         async function setupCategorySearch() {
@@ -845,10 +833,9 @@
                     styleMap[item.style_code] = { code: item.style_code, totalQty: 0, colors: {} };
                 }
                 if (!styleMap[item.style_code].colors[item.color]) {
-                    styleMap[item.style_code].colors[item.color] = { name: item.color, qty: 0, barcodes: [] };
+                    styleMap[item.style_code].colors[item.color] = { name: item.color, qty: 0 };
                 }
                 styleMap[item.style_code].colors[item.color].qty += item.balance;
-                styleMap[item.style_code].colors[item.color].barcodes.push({ barcode: item.barcode, size: item.size, qty: item.balance });
                 styleMap[item.style_code].totalQty += item.balance;
                 totalQty += item.balance;
             });
@@ -863,6 +850,10 @@
 
             // Auto-save initial load
             saveAuditToLocalStorage();
+
+            // Background: load the barcode of every size so any size scan marks its color
+            sizeIndex = new Map();
+            loadAllSizeBarcodes();
         }
 
         // ===================================================================
@@ -890,11 +881,8 @@
                     row.id = `row-${uniqueId}`;
                     row.innerHTML = `
                         <div class="color-info">
-                            <div class="color-top">
-                                <span class="color-name">${color.name}</span>
-                                <span class="stock-badge">Stock: ${color.qty}</span>
-                            </div>
-                            ${barcodeChips(color)}
+                            <span class="color-name">${color.name}</span>
+                            <span class="stock-badge">Stock: ${color.qty}</span>
                         </div>
                         <div class="audit-actions">
                             <button class="btn-audit" id="btn-missing-${uniqueId}" onclick="setAuditStatus('${uniqueId}', 'missing')">
@@ -970,7 +958,7 @@
         let lastCam = { code: '', t: 0 };
         let scanSessionCount = 0;
 
-        // barcode -> inventory row, built from the currently loaded audit list
+        // barcode -> inventory row, built from the currently loaded audit list (stock > 0)
         function getBarcodeIndex() {
             if (barcodeIndex && barcodeIndexSrc === state.inventoryData) return barcodeIndex;
             const m = new Map();
@@ -982,6 +970,40 @@
             });
             barcodeIndex = m; barcodeIndexSrc = state.inventoryData;
             return m;
+        }
+
+        // barcode of EVERY size (even sizes with zero stock) of the loaded styles -> { style_code, color, size }
+        let sizeIndex = new Map();
+        async function loadAllSizeBarcodes() {
+            const src = state.groupedData;
+            if (!Array.isArray(src) || !src.length) return;
+            const codes = src.map(s => s.code);
+            const m = new Map();
+            try {
+                for (let i = 0; i < codes.length; i += 40) {
+                    const chunk = codes.slice(i, i + 40);
+                    const rows = await fetchAllRows(() => sbClient.from('inventory').select('barcode,style_code,color,size').in('style_code', chunk));
+                    rows.forEach(r => {
+                        const b = String(r.barcode ?? '').trim();
+                        if (!b) return;
+                        m.set(b, r);
+                        if (!m.has(b.toUpperCase())) m.set(b.toUpperCase(), r);
+                    });
+                }
+                if (state.groupedData === src) sizeIndex = m;
+            } catch (e) { console.warn('Could not preload size barcodes', e); }
+        }
+
+        // style + color of a scanned barcode (cache first, database only on a miss)
+        async function resolveBarcode(code) {
+            const up = code.toUpperCase();
+            const idx = getBarcodeIndex();
+            const hit = idx.get(code) || idx.get(up) || sizeIndex.get(code) || sizeIndex.get(up);
+            if (hit) return { found: true, row: hit };
+            const { data, error } = await sbClient.from('inventory')
+                .select('barcode,style_code,color,size').eq('barcode', code).maybeSingle();
+            if (error) throw error;
+            return data ? { found: true, row: data } : { found: false };
         }
 
         function setupScanInput() {
@@ -1011,30 +1033,32 @@
                 return scanNotify('err', 'Load a category first', 'Search a category or style code, then scan.');
             }
             try {
-                const idx = getBarcodeIndex();
-                const item = idx.get(code) || idx.get(code.toUpperCase());
-
-                if (!item) {
-                    // Not in this audit list: ask the database only to give a clearer message
-                    const { data, error } = await sbClient.from('inventory')
-                        .select('barcode,name,style_code,color').eq('barcode', code).maybeSingle();
-                    if (error) throw error;
+                const res = await resolveBarcode(code);
+                if (!res.found) {
                     beep('err');
-                    if (!data) return scanNotify('err', 'Barcode not found', code);
-                    return scanNotify('err', `${data.style_code} • ${data.color || '-'}`, 'Not in this audit list. Not marked.');
+                    return scanNotify('err', 'Barcode not found', code);
+                }
+
+                // Any size barcode marks its style + color
+                const item = res.row;
+                const style = state.groupedData.find(s => s.code === item.style_code);
+                if (!style || !(String(item.color) in style.colors)) {
+                    beep('err');
+                    return scanNotify('err', `${item.style_code} • ${item.color || '-'}`, 'Not in this audit list. Not marked.');
                 }
 
                 const uid = `${item.style_code}-${item.color}`;
+                const sizeTxt = item.size ? `Size ${item.size}  |  ` : '';
                 if (state.auditState[uid] === 'displayed') {
                     beep('warn');
-                    return scanNotify('warn', `${item.style_code} • ${item.color || '-'}`, 'Already marked Display');
+                    return scanNotify('warn', `${item.style_code} • ${item.color || '-'}`, `${sizeTxt}Color already marked Display`);
                 }
 
                 setAuditStatus(uid, 'displayed', true);
                 beep('ok');
 
                 const done = Object.keys(state.auditState).length, total = countTotalColors();
-                scanNotify('ok', `${item.style_code} • ${item.color || '-'}`, `Marked Display  |  ${done}/${total} done`);
+                scanNotify('ok', `${item.style_code} • ${item.color || '-'}`, `${sizeTxt}Marked Display  |  ${done}/${total} done`);
 
                 if (!isCameraOn) {
                     const row = document.getElementById(`row-${uid}`);
@@ -1598,9 +1622,8 @@
                 let totalQty = 0;
                 (invData || []).forEach(item => {
                     if (!styleMap[item.style_code]) styleMap[item.style_code] = { code: item.style_code, totalQty: 0, colors: {} };
-                    if (!styleMap[item.style_code].colors[item.color]) styleMap[item.style_code].colors[item.color] = { name: item.color, qty: 0, barcodes: [] };
+                    if (!styleMap[item.style_code].colors[item.color]) styleMap[item.style_code].colors[item.color] = { name: item.color, qty: 0 };
                     styleMap[item.style_code].colors[item.color].qty += item.balance;
-                    styleMap[item.style_code].colors[item.color].barcodes.push({ barcode: item.barcode, size: item.size, qty: item.balance });
                     styleMap[item.style_code].totalQty += item.balance;
                     totalQty += item.balance;
                 });
@@ -1684,11 +1707,8 @@
                     row.className = 'edit-color-row';
                     row.innerHTML = `
                         <div class="edit-color-info">
-                            <div class="color-top">
-                                <span class="color-name">${color.name}</span>
-                                <span class="stock-badge">Stock: ${color.qty}</span>
-                            </div>
-                            ${barcodeChips(color)}
+                            <span class="color-name">${color.name}</span>
+                            <span class="stock-badge">Stock: ${color.qty}</span>
                         </div>
                         <div class="audit-actions">
                             <button class="btn-audit" id="edit-btn-missing-${uniqueId}" onclick="setEditStatus('${uniqueId}', 'missing')">
