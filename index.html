@@ -1590,7 +1590,7 @@ function calculateVAT(item) {
 }
 function filterZeroStock(items) {
     var sz = document.getElementById('checkZeroStock').checked;
-    return sz ? items : items.filter(function(i){return (parseInt(i.balance)||0)>0;});
+    return sz ? items : items.filter(function(i){return (parseInt(i.bal_chattogram)||0)>0;});
 }
 
 /* ===========================================================
@@ -1631,7 +1631,7 @@ function renderResults(items) {
 
     items.forEach(function(item) {
         var vat = calculateVAT(item);
-        var bal = parseInt(item.balance)||0;
+        var bal = parseInt(item.bal_chattogram)||0; // Chattogram qty only
         var bc = getBalanceClass(bal);
         var imgUrl = item.image_url || '#';
         var capBadge = hasCapturedImage ? '<span class="captured-badge-inline">Auto Captured</span>' : '';
@@ -1643,7 +1643,7 @@ function renderResults(items) {
                 +'<div><h3 class="p-title">'+escHtml(item.name||'Unknown')+'</h3>'
                 +'<div class="p-meta">Style: <strong>'+escHtml(item.style_code||'-')+'</strong> &bull; '+escHtml(item.color||'-')+' / '+escHtml(item.size||'-')+'</div></div>'
                 +'<div class="'+bc+'">'
-                    +'<svg style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>'+bal+' Units'
+                    +'<svg style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>'+bal+' Units (CTG)'
                 +'</div>'
             +'</div>'
             +'<div class="p-body">'
@@ -1692,12 +1692,12 @@ function renderTable(items) {
 
     // Build table HTML using array join for performance
     var rows = [];
-    rows.push('<table class="results-table"><thead><tr><th>Product / Style</th><th>Barcode</th><th>Color / Size</th><th>MRP</th><th class="text-right">Balance</th></tr></thead><tbody>');
+    rows.push('<table class="results-table"><thead><tr><th>Product / Style</th><th>Barcode</th><th>Color / Size</th><th>MRP</th><th class="text-right">CTG Qty</th></tr></thead><tbody>');
 
     var curC = '', curT = 0;
     for (var i = 0; i < toShow.length; i++) {
         var item = toShow[i];
-        var b = parseInt(item.balance)||0;
+        var b = parseInt(item.bal_chattogram)||0; // Chattogram qty only
         var bc = getBalanceColor(b);
 
         if (item.color !== curC) {
@@ -1811,11 +1811,11 @@ function renderVariantTable(variants, container) {
         return;
     }
     variants.sort(function(a,b){ return (a.color||'').localeCompare(b.color||''); });
-    var rows = ['<div class="variant-box"><table class="mini-table"><thead><tr><th>Barcode</th><th>Color</th><th>Size</th><th class="text-right">Bal</th></tr></thead><tbody>'];
+    var rows = ['<div class="variant-box"><table class="mini-table"><thead><tr><th>Barcode</th><th>Color</th><th>Size</th><th class="text-right">CTG Bal</th></tr></thead><tbody>'];
     var cc = '', ct = 0;
     for (var i = 0; i < variants.length; i++) {
         var v = variants[i];
-        var b = parseInt(v.balance)||0;
+        var b = parseInt(v.bal_chattogram)||0; // Chattogram qty only
         var bc = getBalanceColor(b);
         if (v.color !== cc) {
             if (cc !== '') rows.push('<tr class="subtotal-row-mini"><td colspan="3" class="text-right">Total ' + escHtml(cc) + ':</td><td class="text-right">' + ct + '</td></tr>');
