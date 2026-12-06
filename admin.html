@@ -25,7 +25,7 @@
 <div id="app" class="shell hidden">
   <aside class="sidebar"><div class="brand">⚡ Authority</div><div class="nav">Inventory Auto Sync</div><div class="side-foot"><div id="userInfo">Signed in</div><button id="logoutBtn" class="secondary">Logout</button></div></aside>
   <main class="main">
-    <header class="top"><div><h1>Inventory Manager</h1><div class="muted">Carton Locator → Supabase · Barcode-wise outlet balance sync</div></div><div class="actions"><button id="loadBtn">Load / Refresh All Outlets</button><button id="reloadBtn" class="secondary">Reload Inventory</button></div></header>
+    <header class="top"><div><h1>Inventory Manager</h1><div class="muted">Carton Locator → Supabase · Direct RPC sync (no Edge Function)</div></div><div class="actions"><button id="loadBtn">Load / Refresh All Outlets</button><button id="reloadBtn" class="secondary">Reload Inventory</button></div></header>
     <section class="stats">
       <div class="stat"><small>Inventory Products</small><strong id="productCount">—</strong></div>
       <div class="stat"><small>Source Barcodes</small><strong id="sourceCount">—</strong></div>
@@ -34,7 +34,7 @@
     </section>
     <section class="card"><h2>Outlet Sync Progress</h2><div class="small">প্রতিটি outlet আলাদাভাবে sync হবে। কোনো outlet-এর জন্য 100% না হওয়া পর্যন্ত সেটি complete হবে না।</div><div id="outletProgress" class="outlets" style="margin-top:14px"><div class="empty">Login করার পর Load / Refresh চাপুন।</div></div><div id="mainStatus" class="status">Ready. Login করে stock load করুন।</div></section>
     <section class="card"><div class="toolbar"><h2 style="margin:0">Inventory Records</h2><input id="searchInput" class="search" type="search" placeholder="Search barcode, name, style, colour..."/><button id="exportBtn" class="success">Export CSV</button></div><div class="small" id="tableMeta" style="margin-top:8px">Inventory এখনো load হয়নি।</div><div class="table-wrap"><table><thead><tr><th>Barcode</th><th>Name</th><th>Style Code</th><th>Color</th><th>Size</th><th>Balance</th><th>MRP</th><th>Last Sync</th></tr></thead><tbody id="inventoryBody"><tr><td colspan="8" class="empty">No data loaded</td></tr></tbody></table></div></section>
-    <div class="small">Sync শুধুমাত্র Load / Refresh চাপলে চলবে। Browser বন্ধ থাকলে background sync হবে না।</div>
+    <div class="small">Sync শুধুমাত্র Load / Refresh চাপলে চলবে। Browser বন্ধ থাকলে background sync হবে না। প্রথমবার Supabase SQL-এ আপনার Firebase UID অনুমোদন করতে হবে।</div>
   </main>
 </div>
 
@@ -67,16 +67,32 @@ const outletLabel = key => ({pmc:"PMC",banani:"Banani",jamuna_future_park:"Jamun
 const outletCode = key => clean(key).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);
 function setStatus(msg, type="") { $("mainStatus").textContent = msg; $("mainStatus").className = "status" + (type ? " "+type : ""); }
 function usernameToEmail(username) { return username.trim().toLowerCase().replace(/[^a-z0-9_.-]/g,"") + "@cartonlocator.local"; }
-async function edge(action, payload={}) {
+async function supabaseRpc(functionName, payload={}) {
   if (!auth.currentUser) throw new Error("Carton Locator login session পাওয়া যায়নি। আবার login করুন।");
   const token = await auth.currentUser.getIdToken();
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/firebase-inventory-sync`, {
-    method:"POST", headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":`Bearer ${token}`},
-    body:JSON.stringify({action,...payload})
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${functionName}`, {
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":`Bearer ${token}`},
+    body:JSON.stringify(payload)
   });
-  const result = await response.json().catch(()=>({error:"Invalid server response"}));
-  if (!response.ok) throw new Error(result.error || `Sync server error ${response.status}`);
+  const result = await response.json().catch(()=>({message:"Invalid Supabase response"}));
+  if (!response.ok) throw new Error(result.message || result.error || `Supabase RPC error ${response.status}`);
   return result;
+}
+async function supabaseSelectInventory(offset=0, limit=500) {
+  if (!auth.currentUser) throw new Error("Carton Locator login session পাওয়া যায়নি। আবার login করুন।");
+  const token = await auth.currentUser.getIdToken();
+  const url = new URL(`${SUPABASE_URL}/rest/v1/inventory`);
+  url.searchParams.set("select", "*");
+  url.searchParams.set("order", "barcode.asc");
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("offset", String(offset));
+  const response = await fetch(url, {
+    headers:{"apikey":SUPABASE_ANON_KEY,"Authorization":`Bearer ${token}`}
+  });
+  const result = await response.json().catch(()=>({message:"Invalid Supabase response"}));
+  if (!response.ok) throw new Error(result.message || result.error || `Supabase read error ${response.status}`);
+  return Array.isArray(result) ? result : [];
 }
 async function decodeStock(raw, encoding) {
   if (encoding === "gzip") {
@@ -125,19 +141,24 @@ async function fetchSourceStock() {
   return {rows:normalizeSource(parsed),timestamp:meta.ts || null};
 }
 async function syncOutlet(outlet) {
-  const rows=sourceRows.map(r=>({barcode:r.barcode,outlet_code:outlet.code,balance:number(r.quantities?.[outlet.sourceKey])}));
+  const rows=sourceRows.map(r=>({barcode:r.barcode,balance:number(r.quantities?.[outlet.sourceKey])}));
   const total=rows.length;
   if(!total){updateProgress(outlet,100,"No barcode rows","Done");return 0;}
-  let sent=0, updated=0;
+  const syncId=crypto.randomUUID();
+  let sent=0;
   for(let i=0;i<total;i+=BATCH_SIZE){
     const chunk=rows.slice(i,i+BATCH_SIZE);
-    const result=await edge("sync",{rows:chunk});
-    updated += Number(result.result?.updated_inventory || 0);
+    await supabaseRpc("sync_inventory_outlet_balances",{
+      p_outlet_code:outlet.code,p_sync_id:syncId,p_rows:chunk
+    });
     sent += chunk.length;
-    updateProgress(outlet,sent/total*100,`${sent.toLocaleString()} / ${total.toLocaleString()} barcodes processed`);
+    updateProgress(outlet,sent/total*100,`${sent.toLocaleString()} / ${total.toLocaleString()} barcodes sent`);
   }
-  updateProgress(outlet,100,`${total.toLocaleString()} barcodes processed · inventory matches updated`,"Done");
-  return updated;
+  const finished=await supabaseRpc("finish_inventory_outlet_sync",{
+    p_outlet_code:outlet.code,p_sync_id:syncId
+  });
+  updateProgress(outlet,100,`${total.toLocaleString()} barcodes processed · ${Number(finished?.updated_inventory||0).toLocaleString()} inventory balances recalculated`,"Done");
+  return Number(finished?.updated_inventory || 0);
 }
 async function loadAllOutlets() {
   if(busy)return;
@@ -165,11 +186,12 @@ async function loadAllOutlets() {
   finally {busy=false;$("loadBtn").disabled=false;$("reloadBtn").disabled=false;}
 }
 async function loadInventory() {
-  const all=[]; let offset=0, total=null;
+  const all=[]; let offset=0, page=[];
   do {
-    const r=await edge("list",{offset,limit:500});
-    all.push(...(r.rows || [])); total=Number(r.count || 0); offset+=500;
-  } while(offset<total);
+    page=await supabaseSelectInventory(offset,500);
+    all.push(...page);
+    offset+=page.length;
+  } while(page.length===500);
   inventoryRows=all;$("productCount").textContent=all.length.toLocaleString();renderInventory();
 }
 function renderInventory() {
@@ -206,7 +228,7 @@ $("logoutBtn").addEventListener("click",async()=>{await signOut(auth);sourceRows
 onAuthStateChanged(auth,user=>{
   currentUser=user;
   $("loginScreen").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);
-  if(user){$("userInfo").textContent=user.email || user.uid;loadInventory().catch(e=>setStatus(`Inventory load failed: ${e.message}`,"err"));}
+  if(user){$("userInfo").textContent=`${user.email || "Firebase user"} · UID: ${user.uid}`;loadInventory().catch(e=>setStatus(`Inventory load failed: ${e.message}`,"err"));}
   else {$("userInfo").textContent="Signed out";$("inventoryBody").innerHTML='<tr><td colspan="8" class="empty">Please login</td></tr>';$("productCount").textContent="—";}
 });
 </script>
