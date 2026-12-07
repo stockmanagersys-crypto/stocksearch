@@ -223,9 +223,79 @@
             .scanner-overlay{width:90%;height:25%}
             .fab-scan-next{bottom:20px;padding:14px 28px;font-size:.9rem}
         }
+        /* ===== UNDER DEVELOPMENT NOTICE ===== */
+body.ns-lock{overflow:hidden}
+.ns{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:#070b18;overflow:hidden;transition:opacity .5s ease,visibility .5s ease,transform .5s ease}
+.ns.hide{opacity:0;visibility:hidden;transform:scale(1.04)}
+.ns-bg{position:absolute;inset:0;background:radial-gradient(1200px 600px at 50% -10%,#1e3a8a55,transparent),linear-gradient(160deg,#070b18,#0f172a 60%,#0b1224)}
+.ns-bg span{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:nsFloat 14s ease-in-out infinite}
+.ns-bg .b1{width:380px;height:380px;background:#2563eb;top:-120px;left:-100px}
+.ns-bg .b2{width:320px;height:320px;background:#7c3aed;bottom:-110px;right:-80px;animation-delay:-5s}
+.ns-bg .b3{width:240px;height:240px;background:#06b6d4;top:55%;left:55%;animation-delay:-9s;opacity:.3}
+@keyframes nsFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,35px) scale(1.12)}66%{transform:translate(-35px,55px) scale(.92)}}
+.ns-card{position:relative;width:100%;max-width:440px;text-align:center;padding:40px 30px 26px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:nsUp .8s cubic-bezier(.22,1,.36,1) both}
+@keyframes nsUp{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}
+.ns-card>*{animation:nsUp .8s cubic-bezier(.22,1,.36,1) both}
+.ns-card>*:nth-child(1){animation-delay:.15s}
+.ns-card>*:nth-child(2){animation-delay:.25s}
+.ns-card>*:nth-child(3){animation-delay:.35s}
+.ns-card>*:nth-child(4){animation-delay:.45s}
+.ns-card>*:nth-child(5){animation-delay:.55s}
+.ns-card>*:nth-child(6){animation-delay:.65s}
+.ns-icon{position:relative;width:76px;height:76px;margin:0 auto 22px;border-radius:20px;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(37,99,235,.45)}
+.ns-icon::after{content:"";position:absolute;inset:-8px;border-radius:26px;border:2px solid rgba(96,165,250,.55);animation:nsRing 2.2s ease-out infinite}
+@keyframes nsRing{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.ns-icon svg{width:36px;height:36px;color:#fff;animation:nsSpin 8s linear infinite}
+@keyframes nsSpin{to{transform:rotate(360deg)}}
+.ns-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#fbbf24;font-size:.75rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:16px}
+.ns-badge i{width:8px;height:8px;border-radius:50%;background:#fbbf24;animation:nsPulse 1.4s infinite}
+@keyframes nsPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.ns-card h1{margin:0 0 10px;font-size:1.6rem;line-height:1.25;color:#fff;font-weight:800;letter-spacing:-.3px}
+.ns-card p{margin:0 0 26px;font-size:.95rem;line-height:1.6;color:#94a3b8}
+.ns-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 22px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;text-decoration:none;font-weight:700;font-size:1rem;overflow:hidden;box-shadow:0 10px 28px rgba(37,99,235,.45);transition:transform .2s,box-shadow .2s}
+.ns-btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(37,99,235,.6)}
+.ns-btn::before{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:nsShine 3s infinite}
+@keyframes nsShine{0%{left:-80%}60%,100%{left:140%}}
+.ns-btn svg{width:18px;height:18px;transition:transform .2s}
+.ns-btn:hover svg{transform:translateX(4px)}
+.ns-skip{display:inline-flex;height:auto;padding:6px 10px;margin-top:16px;background:none;border:none;color:#64748b;font-size:.72rem;font-weight:500;letter-spacing:.2px;text-decoration:underline;text-underline-offset:3px}
+.ns-skip:hover{color:#cbd5e1}
+@media(max-width:480px){.ns-card{padding:32px 20px 20px}.ns-card h1{font-size:1.35rem}}
+@media(prefers-reduced-motion:reduce){.ns *,.ns *::before,.ns *::after{animation:none!important}}
     </style>
 </head>
 <body>
+    <div class="ns" id="noticeScreen">
+    <div class="ns-bg"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+    <div class="ns-card">
+        <div class="ns-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </div>
+        <div class="ns-badge"><i></i>Under Development</div>
+        <h1>Stock Manager is getting an upgrade</h1>
+        <p>This app is under development. Please use the updated version for a faster and better experience.</p>
+        <a class="ns-btn" href="https://stock-search-gules.vercel.app/">
+            Open Updated Version
+            <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </a>
+        <button class="ns-skip" onclick="closeNotice()">Continue anyway</button>
+    </div>
+</div>
+<script>
+(function(){
+    var n = document.getElementById('noticeScreen');
+    try { if (sessionStorage.getItem('ns_seen') === '1') { n.parentNode.removeChild(n); return; } } catch(e) {}
+    document.body.classList.add('ns-lock');
+})();
+function closeNotice(){
+    var n = document.getElementById('noticeScreen');
+    if (!n) return;
+    try { sessionStorage.setItem('ns_seen', '1'); } catch(e) {}
+    n.classList.add('hide');
+    document.body.classList.remove('ns-lock');
+    setTimeout(function(){ if (n.parentNode) n.parentNode.removeChild(n); }, 600);
+}
+</script>
 
 <div class="offline-bar" id="offlineBar">
     <svg viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.56 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
