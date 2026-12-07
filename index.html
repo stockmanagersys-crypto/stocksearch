@@ -225,55 +225,210 @@
         }
         /* ===== UNDER DEVELOPMENT NOTICE ===== */
 body.ns-lock{overflow:hidden}
-.ns{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:#070b18;overflow:hidden;transition:opacity .5s ease,visibility .5s ease,transform .5s ease}
+.ns{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:#070b18;overflow-y:auto;transition:opacity .5s ease,visibility .5s ease,transform .5s ease}
 .ns.hide{opacity:0;visibility:hidden;transform:scale(1.04)}
-.ns-bg{position:absolute;inset:0;background:radial-gradient(1200px 600px at 50% -10%,#1e3a8a55,transparent),linear-gradient(160deg,#070b18,#0f172a 60%,#0b1224)}
-.ns-bg span{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:nsFloat 14s ease-in-out infinite}
+.ns-bg{position:fixed;inset:0;background:radial-gradient(1200px 600px at 50% -10%,#1e3a8a55,transparent),linear-gradient(160deg,#070b18,#0f172a 60%,#0b1224)}
+.ns-bg span{position:absolute;border-radius:50%;filter:blur(80px);opacity:.4;animation:nsFloat 14s ease-in-out infinite}
 .ns-bg .b1{width:380px;height:380px;background:#2563eb;top:-120px;left:-100px}
 .ns-bg .b2{width:320px;height:320px;background:#7c3aed;bottom:-110px;right:-80px;animation-delay:-5s}
-.ns-bg .b3{width:240px;height:240px;background:#06b6d4;top:55%;left:55%;animation-delay:-9s;opacity:.3}
-@keyframes nsFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,35px) scale(1.12)}66%{transform:translate(-35px,55px) scale(.92)}}
-.ns-card{position:relative;width:100%;max-width:440px;text-align:center;padding:40px 30px 26px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:nsUp .8s cubic-bezier(.22,1,.36,1) both}
-@keyframes nsUp{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes nsFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,30px) scale(1.12)}}
+
+.ns-card{position:relative;width:100%;max-width:520px;margin:auto;text-align:center;padding:18px 24px 20px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .ns-card>*{animation:nsUp .8s cubic-bezier(.22,1,.36,1) both}
-.ns-card>*:nth-child(1){animation-delay:.15s}
-.ns-card>*:nth-child(2){animation-delay:.25s}
-.ns-card>*:nth-child(3){animation-delay:.35s}
-.ns-card>*:nth-child(4){animation-delay:.45s}
-.ns-card>*:nth-child(5){animation-delay:.55s}
-.ns-card>*:nth-child(6){animation-delay:.65s}
-.ns-icon{position:relative;width:76px;height:76px;margin:0 auto 22px;border-radius:20px;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(37,99,235,.45)}
-.ns-icon::after{content:"";position:absolute;inset:-8px;border-radius:26px;border:2px solid rgba(96,165,250,.55);animation:nsRing 2.2s ease-out infinite}
-@keyframes nsRing{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}
-.ns-icon svg{width:36px;height:36px;color:#fff;animation:nsSpin 8s linear infinite}
+.ns-card>*:nth-child(1){animation-delay:.1s}
+.ns-card>*:nth-child(2){animation-delay:.3s}
+.ns-card>*:nth-child(3){animation-delay:.4s}
+.ns-card>*:nth-child(4){animation-delay:.5s}
+.ns-card>*:nth-child(5){animation-delay:.6s}
+.ns-card>*:nth-child(6){animation-delay:.7s}
+.ns-card>*:nth-child(7){animation-delay:.8s}
+@keyframes nsUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+/* Scene */
+.ns-scene{border-radius:14px;overflow:hidden;margin-bottom:18px;border:1px solid rgba(255,255,255,.08)}
+.ns-scene svg{display:block;width:100%;height:auto;fill:none;stroke:none;stroke-width:0}
+.ns-scene .code{transform-box:fill-box;transform-origin:left center;animation:nsType 3.2s steps(12) infinite alternate}
+.ns-scene .c2{animation-delay:-.6s}.ns-scene .c3{animation-delay:-1.2s}.ns-scene .c4{animation-delay:-1.8s}.ns-scene .c5{animation-delay:-2.4s}
+@keyframes nsType{0%{transform:scaleX(.08)}100%{transform:scaleX(1)}}
+.ns-scene .cursor{animation:nsBlink 1s steps(2) infinite}
+@keyframes nsBlink{50%{opacity:0}}
+.ns-scene .arm-a{animation:nsTap .35s ease-in-out infinite alternate}
+.ns-scene .arm-b{animation:nsTap .35s ease-in-out infinite alternate -.17s}
+@keyframes nsTap{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.ns-scene .head{transform-box:fill-box;transform-origin:50% 100%;animation:nsThink 5s ease-in-out infinite}
+@keyframes nsThink{0%,100%{transform:rotate(0)}30%{transform:rotate(-5deg) translateY(1px)}60%{transform:rotate(3deg)}}
+.ns-scene .body{transform-box:fill-box;transform-origin:50% 100%;animation:nsBreath 3s ease-in-out infinite}
+@keyframes nsBreath{50%{transform:scaleY(1.02)}}
+.ns-scene .tb{opacity:0;animation:nsCycle 9s ease-in-out infinite}
+.ns-scene .tb2{animation-delay:3s}.ns-scene .tb3{animation-delay:6s}
+@keyframes nsCycle{0%{opacity:0}5%,28%{opacity:1}33%,100%{opacity:0}}
+.ns-scene .gear{transform-box:fill-box;transform-origin:center;animation:nsSpin 4s linear infinite}
 @keyframes nsSpin{to{transform:rotate(360deg)}}
-.ns-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#fbbf24;font-size:.75rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:16px}
+.ns-scene .rays{animation:nsGlow 1.2s ease-in-out infinite alternate}
+@keyframes nsGlow{from{opacity:.3}to{opacity:1}}
+.ns-scene .cloud{animation:nsBob 4s ease-in-out infinite}
+@keyframes nsBob{50%{transform:translateY(-3px)}}
+.ns-scene .star{animation:nsTwinkle 2.4s ease-in-out infinite}
+.ns-scene .s2{animation-delay:-.8s}.ns-scene .s3{animation-delay:-1.6s}
+@keyframes nsTwinkle{50%{opacity:.15}}
+.ns-scene .steam{stroke-dasharray:4 5;animation:nsSteam 2s linear infinite}
+.ns-scene .st2{animation-delay:-1s}
+@keyframes nsSteam{from{stroke-dashoffset:18;opacity:.8}to{stroke-dashoffset:0;opacity:.1}}
+.ns-scene .sym{font:700 11px monospace;fill:#60a5fa;opacity:0;animation:nsRise 4s ease-out infinite}
+.ns-scene .sym2{animation-delay:-2s;fill:#a78bfa}
+@keyframes nsRise{0%{opacity:0;transform:translateY(8px)}25%{opacity:.9}100%{opacity:0;transform:translateY(-22px)}}
+.ns-scene .lamp{animation:nsGlow 3s ease-in-out infinite alternate}
+
+.ns-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#fbbf24;font-size:.72rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:12px}
 .ns-badge i{width:8px;height:8px;border-radius:50%;background:#fbbf24;animation:nsPulse 1.4s infinite}
 @keyframes nsPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
-.ns-card h1{margin:0 0 10px;font-size:1.6rem;line-height:1.25;color:#fff;font-weight:800;letter-spacing:-.3px}
-.ns-card p{margin:0 0 26px;font-size:.95rem;line-height:1.6;color:#94a3b8}
-.ns-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 22px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;text-decoration:none;font-weight:700;font-size:1rem;overflow:hidden;box-shadow:0 10px 28px rgba(37,99,235,.45);transition:transform .2s,box-shadow .2s}
+.ns-card h1{margin:0 0 8px;font-size:1.45rem;line-height:1.25;color:#fff;font-weight:800;letter-spacing:-.3px}
+.ns-card p{margin:0 0 16px;font-size:.9rem;line-height:1.6;color:#94a3b8}
+
+.ns-progress{margin:0 auto 18px;max-width:340px}
+.ns-progress-label{display:flex;justify-content:space-between;font-size:.72rem;color:#64748b;margin-bottom:6px}
+.ns-progress-label b{color:#60a5fa;font-weight:600}
+.ns-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.ns-bar span{display:block;height:100%;width:70%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#7c3aed,#06b6d4,#2563eb);background-size:200% 100%;animation:nsBar 2.5s linear infinite}
+@keyframes nsBar{to{background-position:-200% 0}}
+
+.ns-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 22px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;text-decoration:none;font-weight:700;font-size:1rem;overflow:hidden;box-shadow:0 10px 28px rgba(37,99,235,.45);transition:transform .2s,box-shadow .2s}
 .ns-btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(37,99,235,.6)}
 .ns-btn::before{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:nsShine 3s infinite}
 @keyframes nsShine{0%{left:-80%}60%,100%{left:140%}}
 .ns-btn svg{width:18px;height:18px;transition:transform .2s}
 .ns-btn:hover svg{transform:translateX(4px)}
-.ns-skip{display:inline-flex;height:auto;padding:6px 10px;margin-top:16px;background:none;border:none;color:#64748b;font-size:.72rem;font-weight:500;letter-spacing:.2px;text-decoration:underline;text-underline-offset:3px}
+.ns-skip{display:inline-flex;height:auto;padding:6px 10px;margin-top:12px;background:none;border:none;color:#64748b;font-size:.72rem;font-weight:500;letter-spacing:.2px;text-decoration:underline;text-underline-offset:3px}
 .ns-skip:hover{color:#cbd5e1}
-@media(max-width:480px){.ns-card{padding:32px 20px 20px}.ns-card h1{font-size:1.35rem}}
-@media(prefers-reduced-motion:reduce){.ns *,.ns *::before,.ns *::after{animation:none!important}}
+@media(max-width:480px){.ns-card{padding:14px 16px 16px}.ns-card h1{font-size:1.25rem}}
+@media(prefers-reduced-motion:reduce){.ns *,.ns *::before,.ns *::after{animation:none!important}.ns-scene .tb1{opacity:1}}
     </style>
 </head>
 <body>
     <div class="ns" id="noticeScreen">
-    <div class="ns-bg"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+    <div class="ns-bg"><span class="b1"></span><span class="b2"></span></div>
     <div class="ns-card">
-        <div class="ns-icon">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+
+        <div class="ns-scene">
+        <svg viewBox="0 0 400 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A developer working late in his room">
+            <defs>
+                <radialGradient id="nsGlowG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#60a5fa" stop-opacity=".35"/><stop offset="1" stop-color="#60a5fa" stop-opacity="0"/></radialGradient>
+                <linearGradient id="nsCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a" stop-opacity=".35"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></linearGradient>
+            </defs>
+
+            <!-- Room -->
+            <rect width="400" height="230" fill="#0f172a"/>
+            <rect y="205" width="400" height="25" fill="#0b1224"/>
+            <circle cx="275" cy="125" r="120" fill="url(#nsGlowG)"/>
+
+            <!-- Window -->
+            <rect x="20" y="22" width="95" height="78" rx="6" fill="#0a1128" stroke="#334155" stroke-width="3"/>
+            <line x1="67.5" y1="22" x2="67.5" y2="100" stroke="#334155" stroke-width="2"/>
+            <line x1="20" y1="61" x2="115" y2="61" stroke="#334155" stroke-width="2"/>
+            <circle cx="92" cy="40" r="9" fill="#fef3c7"/><circle cx="96" cy="37" r="8" fill="#0a1128"/>
+            <circle class="star" cx="35" cy="38" r="1.6" fill="#fff"/>
+            <circle class="star s2" cx="52" cy="76" r="1.4" fill="#fff"/>
+            <circle class="star s3" cx="105" cy="82" r="1.5" fill="#fff"/>
+            <circle class="star s2" cx="45" cy="52" r="1.2" fill="#fff"/>
+
+            <!-- Sticky notes -->
+            <g transform="rotate(-6 362 44)"><rect x="352" y="30" width="24" height="24" fill="#fbbf24"/><rect x="356" y="37" width="14" height="2" fill="#92400e"/><rect x="356" y="42" width="10" height="2" fill="#92400e"/></g>
+            <g transform="rotate(5 362 78)"><rect x="352" y="64" width="24" height="24" fill="#34d399"/><rect x="356" y="71" width="14" height="2" fill="#065f46"/><rect x="356" y="76" width="9" height="2" fill="#065f46"/></g>
+
+            <!-- Chair -->
+            <rect x="118" y="122" width="14" height="70" rx="7" fill="#334155"/>
+            <rect x="140" y="190" width="6" height="16" fill="#334155"/>
+            <rect x="122" y="204" width="42" height="5" rx="2.5" fill="#334155"/>
+
+            <!-- Developer -->
+            <g class="body">
+                <rect x="132" y="124" width="52" height="62" rx="16" fill="#2563eb"/>
+                <rect x="150" y="124" width="14" height="6" rx="3" fill="#1d4ed8"/>
+            </g>
+            <g class="head">
+                <rect x="153" y="114" width="12" height="12" rx="4" fill="#e8b98f"/>
+                <circle cx="160" cy="102" r="17" fill="#f1c9a5"/>
+                <path d="M143 100a17 17 0 0 1 34 0q-8-7-17-4q-9-3-17 4z" fill="#1e1b4b"/>
+                <rect x="163" y="100" width="10" height="7" rx="2.5" stroke="#e2e8f0" stroke-width="1.5"/>
+                <circle cx="169" cy="103.5" r="1.3" fill="#1e1b4b"/>
+                <circle cx="177" cy="106" r="2" fill="#e8b98f"/>
+                <path d="M165 112q4 2 8 0" stroke="#b45309" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+
+            <!-- Thought bubble -->
+            <circle cx="181" cy="88" r="2.5" fill="#fff" fill-opacity=".25"/>
+            <circle cx="191" cy="77" r="3.5" fill="#fff" fill-opacity=".25"/>
+            <circle cx="204" cy="64" r="5" fill="#fff" fill-opacity=".25"/>
+            <g class="cloud">
+                <ellipse cx="268" cy="38" rx="46" ry="24" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/>
+                <!-- 1: gear -->
+                <g class="tb tb1">
+                    <g class="gear"><circle cx="268" cy="38" r="11" stroke="#60a5fa" stroke-width="5" stroke-dasharray="4.2 4.2"/><circle cx="268" cy="38" r="7" stroke="#60a5fa" stroke-width="3"/></g>
+                    <circle cx="268" cy="38" r="2.5" fill="#60a5fa"/>
+                </g>
+                <!-- 2: idea -->
+                <g class="tb tb2">
+                    <g class="rays" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><line x1="268" y1="14" x2="268" y2="19"/><line x1="249" y1="22" x2="253" y2="26"/><line x1="287" y1="22" x2="283" y2="26"/><line x1="245" y1="38" x2="250" y2="38"/><line x1="291" y1="38" x2="286" y2="38"/></g>
+                    <circle cx="268" cy="36" r="10" fill="#fbbf24"/>
+                    <rect x="263" y="45" width="10" height="5" rx="1.5" fill="#94a3b8"/>
+                </g>
+                <!-- 3: UX -->
+                <g class="tb tb3">
+                    <text x="268" y="46" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="800" fill="#34d399">UX</text>
+                </g>
+            </g>
+
+            <!-- Monitor -->
+            <rect x="215" y="92" width="120" height="68" rx="6" fill="#0b1020" stroke="#475569" stroke-width="3"/>
+            <rect x="268" y="160" width="14" height="12" fill="#475569"/>
+            <rect x="222" y="99" width="106" height="54" rx="2" fill="#0f1b3d"/>
+            <rect class="code" x="230" y="104" width="50" height="4" rx="2" fill="#60a5fa"/>
+            <rect class="code c2" x="238" y="113" width="64" height="4" rx="2" fill="#a78bfa"/>
+            <rect class="code c3" x="238" y="122" width="40" height="4" rx="2" fill="#34d399"/>
+            <rect class="code c4" x="230" y="131" width="72" height="4" rx="2" fill="#60a5fa"/>
+            <rect class="code c5" x="238" y="140" width="34" height="4" rx="2" fill="#fbbf24"/>
+            <rect class="cursor" x="276" y="139" width="3" height="6" fill="#fff"/>
+            <text class="sym" x="338" y="90">&lt;/&gt;</text>
+            <text class="sym sym2" x="220" y="88">{ }</text>
+
+            <!-- Desk -->
+            <rect x="60" y="172" width="310" height="10" rx="3" fill="#1e293b"/>
+            <rect x="75" y="182" width="8" height="24" fill="#1e293b"/>
+            <rect x="347" y="182" width="8" height="24" fill="#1e293b"/>
+            <rect x="195" y="168" width="46" height="4" rx="1.5" fill="#475569"/>
+
+            <!-- Lamp -->
+            <polygon class="lamp" points="106,134 128,128 150,172 90,172" fill="url(#nsCone)"/>
+            <rect x="68" y="168" width="24" height="4" rx="2" fill="#475569"/>
+            <path d="M80 168L88 140L108 132" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M104 130l14-4l4 9z" fill="#fbbf24"/>
+
+            <!-- Coffee -->
+            <rect x="98" y="158" width="15" height="14" rx="3" fill="#f8fafc"/>
+            <path d="M113 162q6 0 6 5t-6 3" stroke="#f8fafc" stroke-width="2"/>
+            <path class="steam" d="M103 154q-3-5 0-9q3-4 0-8" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/>
+            <path class="steam st2" d="M109 154q-3-5 0-9q3-4 0-8" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/>
+
+            <!-- Plant -->
+            <path d="M354 158q-10-14-4-26q8 8 4 26z" fill="#22c55e"/>
+            <path d="M354 158q8-12 16-14q-2 10-16 14z" fill="#16a34a"/>
+            <rect x="346" y="156" width="17" height="16" rx="3" fill="#b45309"/>
+
+            <!-- Arms typing -->
+            <g class="arm-a"><path d="M176 138L198 160" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round"/><circle cx="201" cy="164" r="4.5" fill="#f1c9a5"/></g>
+            <g class="arm-b"><path d="M170 142L214 162" stroke="#2563eb" stroke-width="9" stroke-linecap="round"/><circle cx="218" cy="165" r="4.5" fill="#f1c9a5"/></g>
+        </svg>
         </div>
+
         <div class="ns-badge"><i></i>Under Development</div>
-        <h1>Stock Manager is getting an upgrade</h1>
-        <p>This app is under development. Please use the updated version for a faster and better experience.</p>
+        <h1>We are building a better Stock Manager</h1>
+        <p>Our developer is working hard to give you a faster and smoother experience. This app is under development, so please use the updated version.</p>
+
+        <div class="ns-progress">
+            <div class="ns-progress-label"><span>Improving user experience</span><b>In progress</b></div>
+            <div class="ns-bar"><span></span></div>
+        </div>
+
         <a class="ns-btn" href="https://stock-search-gules.vercel.app/">
             Open Updated Version
             <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
